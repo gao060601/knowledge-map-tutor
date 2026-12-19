@@ -50,6 +50,11 @@
     main { width: min(1680px, 100%); margin: 0 auto; padding: 20px clamp(12px, 3vw, 32px) 42px; }
     .panel { border: 1px solid var(--line); border-radius: 16px; background: var(--panel); box-shadow: var(--shadow); }
     .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px; margin-bottom: 16px; }
+    .focus-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 14px; margin: -6px 0 16px; border: 1px solid #dbe3ef; border-radius: 12px; background: #f5f7ff; }
+    .focus-bar[hidden] { display: none; }
+    .focus-title { color: #3730a3; font-size: 13px; font-weight: 650; }
+    .focus-hint { color: var(--muted); font-size: 12px; }
+    .focus-node-btn { width: 100%; margin-top: 10px; text-align: center; color: var(--primary); border-color: #a5b4fc; background: #eef2ff; }
     .view-tabs { display: flex; padding: 3px; border-radius: 10px; background: #f1f5f9; }
     .view-tab { padding: 7px 13px; border: 0; border-radius: 8px; color: var(--muted); background: transparent; }
     .view-tab.active { color: #312e81; background: white; box-shadow: 0 2px 8px rgba(30,41,59,.1); }
@@ -166,6 +171,7 @@
       <div class="view-tabs" role="tablist">
         <button class="view-tab active" id="overviewTab" role="tab">领域全景</button>
         <button class="view-tab" id="pathTab" role="tab">学习路径</button>
+        <button class="view-tab" id="focusTab" role="tab">局部视图</button>
       </div>
       <input class="search" id="searchInput" type="search" placeholder="搜索节点、解释或编号" aria-label="搜索节点">
       <select class="filter" id="importanceFilter" aria-label="按重要程度筛选">
@@ -199,6 +205,17 @@
       <button class="tool-btn" id="zoomInBtn" aria-label="放大">＋</button>
       <button class="tool-btn" id="fitBtn">适应画布</button>
       <button class="tool-btn" id="exportBtn">导出进度 JSON</button>
+    </section>
+
+    <section class="focus-bar" id="focusBar" aria-label="局部视图设置" hidden>
+      <span class="focus-title" id="focusLabel">局部视图</span>
+      <select class="filter" id="focusDepth" aria-label="邻域层数">
+        <option value="1">1 层邻域</option>
+        <option value="2" selected>2 层邻域</option>
+        <option value="3">3 层邻域</option>
+      </select>
+      <span class="focus-hint" id="focusCount"></span>
+      <button class="tool-btn" id="focusExitBtn">回到全景</button>
     </section>
 
     <section class="workspace">
@@ -245,6 +262,7 @@
 
   <script>
     const MAP_DATA = /*__MAP_DATA__*/{};
+    const MAP_FOCUS = /*__MAP_FOCUS__*/null;
 
     const TYPE_LABELS = {concept:"概念", principle:"原理", method:"方法", tool:"工具", practice:"实践", milestone:"里程碑"};
     const TYPE_ICONS = {concept:"◆", principle:"◎", method:"→", tool:"⚙", practice:"✓", milestone:"★"};
@@ -276,6 +294,8 @@
       importance: "all",
       status: "all",
       type: "all",
+      focus: null,
+      focusDepth: 2,
       transform: {x: 30, y: 30, k: 1},
       bounds: {width: 1000, height: 600}
     };
@@ -341,12 +361,34 @@
       return (a.order || 9999) - (b.order || 9999) || a.label.localeCompare(b.label, "zh-CN");
     }
 
-    function overviewLayout() {
-      const hidden = hiddenByCollapse();
-      const visible = MAP_DATA.nodes.filter(node => !hidden.has(node.id) && (state.showAdvanced || node.level !== 4));
+    function neighborhood(id, depth) {
+      const keep = new Set([id]);
+      if (!nodeById.has(id)) return keep;
+      const adjacency = new Map();
+      MAP_DATA.edges.forEach(edge => {
+        if (!adjacency.has(edge.source)) adjacency.set(edge.source, []);
+        if (!adjacency.has(edge.target)) adjacency.set(edge.target, []);
+        adjacency.get(edge.source).push(edge.target);
+        adjacency.get(edge.target).push(edge.source);
+      });
+      let frontier = [id];
+      for (let step = 0; step < depth && frontier.length; step += 1) {
+        const next = [];
+        frontier.forEach(current => (adjacency.get(current) || []).forEach(neighbor => {
+          if (!keep.has(neighbor)) {
+            keep.add(neighbor);
+            next.push(neighbor);
+          }
+        }));
+        frontier = next;
+      }
+      return keep;
+    }
+
+    function layoutByLevel(visible, withRoot) {
       const root = rootNode();
-      const items = [root, ...visible];
-      const groups = {0: [root], 1: [], 2: [], 3: [], 4: []};
+      const items = withRoot ? [root, ...visible] : [...visible];
+      const groups = {0: withRoot ? [root] : [], 1: [], 2: [], 3: [], 4: []};
       visible.forEach(node => groups[node.level].push(node));
       Object.values(groups).forEach(group => group.sort(sortNodes));
       const maxRows = Math.max(1, ...Object.values(groups).map(group => group.length));
@@ -362,11 +404,35 @@
         }));
       });
       const edges = MAP_DATA.edges.filter(edge => positions.has(edge.source) && positions.has(edge.target));
-      const firstLevel = visible.some(node => node.level === 1) ? 1 : Math.min(...visible.map(node => node.level));
-      visible.filter(node => node.level === firstLevel).forEach(node => {
-        edges.push({source: "__root__", target: node.id, relation: "contains"});
-      });
+      if (withRoot && visible.length) {
+        const firstLevel = visible.some(node => node.level === 1) ? 1 : Math.min(...visible.map(node => node.level));
+        visible.filter(node => node.level === firstLevel).forEach(node => {
+          edges.push({source: "__root__", target: node.id, relation: "contains"});
+        });
+      }
       return {items, positions, edges, bands: [], width: 1390, height};
+    }
+
+    function overviewLayout() {
+      const hidden = hiddenByCollapse();
+      const visible = MAP_DATA.nodes.filter(node => !hidden.has(node.id) && (state.showAdvanced || node.level !== 4));
+      return layoutByLevel(visible, true);
+    }
+
+    function focusNodeId() {
+      if (state.focus && nodeById.has(state.focus)) return state.focus;
+      if (state.selected && nodeById.has(state.selected)) return state.selected;
+      const ordered = MAP_DATA.nodes.slice().sort(sortNodes);
+      const required = ordered.find(node => node.importance === "required");
+      return (required || ordered[0] || {}).id || null;
+    }
+
+    function focusLayout() {
+      const keep = neighborhood(focusNodeId(), state.focusDepth);
+      const visible = MAP_DATA.nodes.filter(node =>
+        keep.has(node.id) && (state.showAdvanced || node.level !== 4 || node.id === state.focus)
+      );
+      return layoutByLevel(visible, false);
     }
 
     function pathLayout() {
@@ -462,7 +528,7 @@
     function drawNode(node, position) {
       const children = containsChildren.get(node.id) || [];
       const classes = ["node", node.importance, node.status || "not_started"];
-      if (state.selected === node.id) classes.push("selected");
+      if (state.selected === node.id || (state.view === "focus" && state.focus === node.id)) classes.push("selected");
       if (!matchesFilters(node)) classes.push("dim");
       const group = svgElement("g", {class: classes.join(" "), transform: `translate(${position.x},${position.y})`, "data-id": node.id, tabindex: "0", role: "button", "aria-label": node.label});
       const radius = {concept: 18, principle: 4, method: 12, tool: 1, practice: 24, milestone: 9}[node.type] || 10;
@@ -529,7 +595,9 @@
     }
 
     function renderGraph(shouldFit = false) {
-      const layout = state.view === "overview" ? overviewLayout() : pathLayout();
+      const layout = state.view === "overview" ? overviewLayout()
+        : state.view === "focus" ? focusLayout()
+        : pathLayout();
       state.bounds = {width: layout.width, height: layout.height};
       viewport.replaceChildren();
       const bandLayer = svgElement("g", {class: "band-layer"});
@@ -600,6 +668,7 @@
         container.innerHTML = `
           <h2>从地图开始</h2>
           <p>点击节点查看解释、前置知识、掌握标准与练习。双击节点可折叠或展开分支。</p>
+          <p>详情里的“聚焦此节点（局部视图）”可切到局部视图，只看它周围几层邻域。</p>
           <div class="detail-block"><span class="detail-label">当前目标</span><div class="detail-text">${esc(MAP_DATA.learner?.goal || "建立领域整体认知")}</div></div>
           <div class="detail-block"><span class="detail-label">当前基础</span><div class="detail-text">${esc(MAP_DATA.learner?.level || "未标注")}</div></div>
           <h3>建议优先学习</h3>
@@ -627,6 +696,7 @@
         <div class="detail-block"><span class="detail-label">掌握标准</span><div class="detail-text">${esc(node.mastery)}</div></div>
         ${node.practice ? `<div class="detail-block"><span class="detail-label">实践任务</span><div class="detail-text">${esc(node.practice)}</div></div>` : ""}
         ${stage ? `<div class="detail-block"><span class="detail-label">所属阶段</span><div class="detail-text">${esc(stage.title)} · ${esc(stage.goal || "")}</div></div>` : ""}
+        <button class="tool-btn focus-node-btn" id="focusNodeBtn">聚焦此节点（局部视图）</button>
         <h3>更新我的状态</h3>
         <select class="status-select" id="nodeStatus">${options}</select>
         <h3>前置知识</h3>
@@ -643,6 +713,10 @@
         saveProgress();
         updateStats();
         renderGraph(false);
+      });
+      document.getElementById("focusNodeBtn").addEventListener("click", () => {
+        state.focus = node.id;
+        setView("focus");
       });
     }
 
@@ -691,10 +765,23 @@
       bindNodeChips();
     }
 
+    function syncTabs() {
+      document.getElementById("overviewTab").classList.toggle("active", state.view === "overview");
+      document.getElementById("pathTab").classList.toggle("active", state.view === "path");
+      document.getElementById("focusTab").classList.toggle("active", state.view === "focus");
+      const anchor = state.focus && nodeById.has(state.focus) ? nodeById.get(state.focus) : null;
+      document.getElementById("focusBar").hidden = state.view !== "focus";
+      document.getElementById("focusLabel").textContent = anchor ? "局部视图：" + anchor.label : "局部视图";
+      document.getElementById("focusCount").textContent = anchor
+        ? `以 ${anchor.id} 为中心 · ${state.focusDepth} 层邻域 · ${neighborhood(anchor.id, state.focusDepth).size} 个节点`
+        : "先在节点详情里点“聚焦此节点”";
+      document.getElementById("focusDepth").value = String(state.focusDepth);
+    }
+
     function setView(view) {
+      if (view === "focus" && (!state.focus || !nodeById.has(state.focus))) state.focus = focusNodeId();
       state.view = view;
-      document.getElementById("overviewTab").classList.toggle("active", view === "overview");
-      document.getElementById("pathTab").classList.toggle("active", view === "path");
+      syncTabs();
       renderGraph(true);
     }
 
@@ -748,6 +835,13 @@
 
     document.getElementById("overviewTab").addEventListener("click", () => setView("overview"));
     document.getElementById("pathTab").addEventListener("click", () => setView("path"));
+    document.getElementById("focusTab").addEventListener("click", () => setView("focus"));
+    document.getElementById("focusDepth").addEventListener("change", event => {
+      state.focusDepth = Number(event.target.value) || 2;
+      syncTabs();
+      renderGraph(true);
+    });
+    document.getElementById("focusExitBtn").addEventListener("click", () => setView("overview"));
     document.getElementById("searchInput").addEventListener("input", event => { state.search = event.target.value.trim().toLowerCase(); renderGraph(false); });
     document.getElementById("importanceFilter").addEventListener("change", event => { state.importance = event.target.value; renderGraph(false); });
     document.getElementById("statusFilter").addEventListener("change", event => { state.status = event.target.value; renderGraph(false); });
@@ -783,9 +877,14 @@
     window.addEventListener("resize", () => { syncSvgSize(); applyTransform(); });
 
     loadProgress();
+    if (MAP_FOCUS && nodeById.has(MAP_FOCUS)) {
+      state.focus = MAP_FOCUS;
+      state.view = "focus";
+    }
     renderStaticContent();
     updateStats();
     renderDetails();
+    syncTabs();
     syncSvgSize();
     renderGraph(true);
   </script>

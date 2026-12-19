@@ -18,6 +18,7 @@ STATUSES = {"not_started", "learning", "mastered", "confused", "deep_dive", "ski
 RELATIONS = {"prerequisite", "contains", "parallel", "contrast", "application", "advanced"}
 PLACEHOLDER = "/*__MAP_DATA__*/{}"
 FOCUS_PLACEHOLDER = "/*__MAP_FOCUS__*/null"
+CONTENT_SOURCE_MODES = {"ai_generated", "source_based"}
 
 
 def _dict(value: Any, where: str) -> dict[str, Any]:
@@ -30,6 +31,94 @@ def _list(value: Any, where: str) -> list[Any]:
     if not isinstance(value, list):
         raise ValueError(f"{where} 必须是数组")
     return value
+
+
+def _nonempty_string(value: Any, where: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{where} 必须是非空字符串")
+    return value
+
+
+def _string_list(value: Any, where: str, *, required: bool = False) -> list[str]:
+    items = _list(value, where)
+    if required and not items:
+        raise ValueError(f"{where} 至少需要一项")
+    for index, item in enumerate(items):
+        _nonempty_string(item, f"{where}[{index}]")
+    return items
+
+
+def _validate_content(raw_content: Any, where: str) -> dict[str, Any]:
+    content = dict(_dict(raw_content, where))
+    mode = content.get("source_mode")
+    if mode not in CONTENT_SOURCE_MODES:
+        raise ValueError(f"{where}.source_mode 只能是 ai_generated 或 source_based")
+
+    for field in ("plain_explanation", "why_it_matters", "analogy", "project_connection"):
+        _nonempty_string(content.get(field), f"{where}.{field}")
+    if "basis" in content:
+        _nonempty_string(content["basis"], f"{where}.basis")
+
+    for field in ("key_points", "common_mistakes"):
+        content[field] = _string_list(content.get(field, []), f"{where}.{field}", required=True)
+    content["ai_supplement"] = _string_list(content.get("ai_supplement", []), f"{where}.ai_supplement")
+
+    formulas = []
+    for index, raw_formula in enumerate(_list(content.get("formulas", []), f"{where}.formulas")):
+        item_where = f"{where}.formulas[{index}]"
+        formula = dict(_dict(raw_formula, item_where))
+        _nonempty_string(formula.get("expression"), f"{item_where}.expression")
+        for field in ("meaning", "conditions"):
+            if field in formula:
+                _nonempty_string(formula[field], f"{item_where}.{field}")
+        formulas.append(formula)
+    content["formulas"] = formulas
+
+    practices = []
+    for index, raw_practice in enumerate(_list(content.get("practice", []), f"{where}.practice")):
+        item_where = f"{where}.practice[{index}]"
+        practice = dict(_dict(raw_practice, item_where))
+        _nonempty_string(practice.get("task"), f"{item_where}.task")
+        _nonempty_string(practice.get("completion"), f"{item_where}.completion")
+        practices.append(practice)
+    if not practices:
+        raise ValueError(f"{where}.practice 至少需要一项")
+    content["practice"] = practices
+
+    tests = []
+    for index, raw_test in enumerate(_list(content.get("self_test", []), f"{where}.self_test")):
+        item_where = f"{where}.self_test[{index}]"
+        test = dict(_dict(raw_test, item_where))
+        _nonempty_string(test.get("question"), f"{item_where}.question")
+        _nonempty_string(test.get("answer"), f"{item_where}.answer")
+        tests.append(test)
+    if not tests:
+        raise ValueError(f"{where}.self_test 至少需要一项")
+    content["self_test"] = tests
+
+    sources = []
+    for index, raw_source in enumerate(_list(content.get("sources", []), f"{where}.sources")):
+        item_where = f"{where}.sources[{index}]"
+        source = dict(_dict(raw_source, item_where))
+        _nonempty_string(source.get("title"), f"{item_where}.title")
+        _nonempty_string(source.get("locator"), f"{item_where}.locator")
+        sources.append(source)
+    if mode == "source_based" and not sources:
+        raise ValueError(f"{where}.sources 必须列出上传资料名称和具体位置")
+    content["sources"] = sources
+
+    resources = []
+    for index, raw_resource in enumerate(_list(content.get("resources", []), f"{where}.resources")):
+        item_where = f"{where}.resources[{index}]"
+        resource = dict(_dict(raw_resource, item_where))
+        _nonempty_string(resource.get("title"), f"{item_where}.title")
+        if not resource.get("locator") and not resource.get("url"):
+            raise ValueError(f"{item_where} 至少需要 locator 或 url")
+        if resource.get("url") and not str(resource["url"]).startswith(("https://", "http://")):
+            raise ValueError(f"{item_where}.url 只支持 http 或 https 地址")
+        resources.append(resource)
+    content["resources"] = resources
+    return content
 
 
 def _detect_cycle(node_ids: set[str], edges: list[dict[str, Any]], relation: str) -> str | None:
@@ -114,6 +203,8 @@ def validate_map(data: Any) -> tuple[dict[str, Any], list[str]]:
             warnings.append(f"{node_id} 的 mastery 建议改成可验证的“能……”表述")
         if "order" in node and (not isinstance(node["order"], int) or node["order"] < 1):
             raise ValueError(f"{where}.order 必须是正整数")
+        if "content" in node:
+            node["content"] = _validate_content(node["content"], f"{where}.content")
         normalized_nodes.append(node)
 
     normalized_edges: list[dict[str, Any]] = []
@@ -237,9 +328,10 @@ def main() -> int:
             print(f"已生成：{output_path}" + (f"（默认局部视图：{focus}）" if focus else ""))
 
         mastered = sum(node["status"] == "mastered" for node in data["nodes"])
+        cards = sum("content" in node for node in data["nodes"])
         print(
             f"验证通过：{len(data['nodes'])} 个节点，{len(data['edges'])} 条关系，"
-            f"{len(data['stages'])} 个阶段；已掌握 {mastered} 个节点。"
+            f"{len(data['stages'])} 个阶段；学习卡 {cards} 个；已掌握 {mastered} 个节点。"
         )
         for warning in warnings:
             print(f"提醒：{warning}")

@@ -17,6 +17,7 @@ DIFFICULTY = {"beginner", "intermediate", "advanced"}
 STATUSES = {"not_started", "learning", "mastered", "confused", "deep_dive", "skipped"}
 RELATIONS = {"prerequisite", "contains", "parallel", "contrast", "application", "advanced"}
 PLACEHOLDER = "/*__MAP_DATA__*/{}"
+FOCUS_PLACEHOLDER = "/*__MAP_FOCUS__*/null"
 
 
 def _dict(value: Any, where: str) -> dict[str, Any]:
@@ -178,10 +179,12 @@ def validate_map(data: Any) -> tuple[dict[str, Any], list[str]]:
     return data, warnings
 
 
-def render_html(data: dict[str, Any], template_path: Path) -> str:
+def render_html(data: dict[str, Any], template_path: Path, focus: str | None = None) -> str:
     template = template_path.read_text(encoding="utf-8")
     if template.count(PLACEHOLDER) != 1:
         raise ValueError(f"HTML 模板必须且只能包含一个占位符 {PLACEHOLDER}")
+    if template.count(FOCUS_PLACEHOLDER) != 1:
+        raise ValueError(f"HTML 模板必须且只能包含一个占位符 {FOCUS_PLACEHOLDER}")
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     payload = (
         payload.replace("&", "\\u0026")
@@ -190,7 +193,9 @@ def render_html(data: dict[str, Any], template_path: Path) -> str:
         .replace("\u2028", "\\u2028")
         .replace("\u2029", "\\u2029")
     )
-    return template.replace(PLACEHOLDER, payload)
+    html = template.replace(PLACEHOLDER, payload)
+    focus_payload = json.dumps(focus, ensure_ascii=False) if focus else "null"
+    return html.replace(FOCUS_PLACEHOLDER, focus_payload)
 
 
 def main() -> int:
@@ -198,6 +203,7 @@ def main() -> int:
     parser.add_argument("--data", required=True, help="知识地图 JSON 文件")
     parser.add_argument("--output", help="输出 HTML 文件；--validate-only 时不需要")
     parser.add_argument("--template", help="自定义 HTML 模板；默认使用 Skill 内置模板")
+    parser.add_argument("--focus", help="生成后默认进入局部视图，以该节点编号为中心")
     parser.add_argument("--validate-only", action="store_true", help="只验证 JSON，不生成 HTML")
     args = parser.parse_args()
 
@@ -211,6 +217,9 @@ def main() -> int:
         with data_path.open("r", encoding="utf-8-sig") as handle:
             raw_data = json.load(handle)
         data, warnings = validate_map(raw_data)
+        focus = args.focus.strip() if args.focus else None
+        if focus and focus not in {node["id"] for node in data["nodes"]}:
+            raise ValueError(f"--focus 引用了不存在的节点：{focus}")
 
         if not args.validate_only:
             skill_dir = Path(__file__).resolve().parent.parent
@@ -221,11 +230,11 @@ def main() -> int:
             )
             if not template_path.is_file():
                 raise ValueError(f"找不到 HTML 模板：{template_path}")
-            html = render_html(data, template_path)
+            html = render_html(data, template_path, focus=focus)
             output_path = Path(args.output).expanduser().resolve()
             output_path.parent.mkdir(parents=True, exist_ok=True)
             output_path.write_text(html, encoding="utf-8")
-            print(f"已生成：{output_path}")
+            print(f"已生成：{output_path}" + (f"（默认局部视图：{focus}）" if focus else ""))
 
         mastered = sum(node["status"] == "mastered" for node in data["nodes"])
         print(

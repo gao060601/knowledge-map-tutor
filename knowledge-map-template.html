@@ -1,0 +1,1204 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>交互式知识地图</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --panel: #ffffff;
+      --ink: #172033;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --primary: #4f46e5;
+      --primary-soft: #e0e7ff;
+      --teal: #0f766e;
+      --teal-soft: #ccfbf1;
+      --optional: #64748b;
+      --optional-soft: #f1f5f9;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --shadow: 0 10px 35px rgba(30, 41, 59, .08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--bg);
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, sans-serif;
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .header {
+      padding: 24px clamp(18px, 4vw, 48px) 18px;
+      background: linear-gradient(135deg, #171d3a 0%, #312e81 58%, #155e75 130%);
+      color: white;
+    }
+    .header-row { display: flex; gap: 20px; align-items: flex-start; justify-content: space-between; }
+    .eyebrow { margin: 0 0 7px; font-size: 12px; letter-spacing: .16em; opacity: .72; }
+    h1 { margin: 0; font-size: clamp(23px, 3vw, 34px); line-height: 1.25; }
+    .subtitle { margin: 9px 0 0; max-width: 850px; color: #dbeafe; line-height: 1.6; }
+    .goal { margin-top: 10px; font-size: 13px; color: #e0e7ff; }
+    .progress-card { min-width: 170px; padding: 13px 16px; border: 1px solid rgba(255,255,255,.2); border-radius: 14px; background: rgba(255,255,255,.09); }
+    .progress-number { font-size: 25px; font-weight: 750; }
+    .progress-caption { font-size: 12px; opacity: .8; }
+    .progress-track { height: 6px; margin-top: 9px; overflow: hidden; border-radius: 6px; background: rgba(255,255,255,.2); }
+    .progress-fill { width: 0; height: 100%; border-radius: inherit; background: #5eead4; transition: width .25s; }
+    .stats { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 16px; }
+    .stat { padding: 6px 10px; border-radius: 999px; background: rgba(255,255,255,.1); font-size: 12px; color: #e0e7ff; }
+    main { width: min(1680px, 100%); margin: 0 auto; padding: 20px clamp(12px, 3vw, 32px) 42px; }
+    .panel { border: 1px solid var(--line); border-radius: 16px; background: var(--panel); box-shadow: var(--shadow); }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px; margin-bottom: 16px; }
+    .focus-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 14px; margin: -6px 0 16px; border: 1px solid #dbe3ef; border-radius: 12px; background: #f5f7ff; }
+    .focus-bar[hidden] { display: none; }
+    .focus-title { color: #3730a3; font-size: 13px; font-weight: 650; }
+    .focus-hint { color: var(--muted); font-size: 12px; }
+    .focus-node-btn { width: 100%; margin-top: 10px; text-align: center; color: var(--primary); border-color: #a5b4fc; background: #eef2ff; }
+    .view-tabs { display: flex; padding: 3px; border-radius: 10px; background: #f1f5f9; }
+    .view-tab { padding: 7px 13px; border: 0; border-radius: 8px; color: var(--muted); background: transparent; }
+    .view-tab.active { color: #312e81; background: white; box-shadow: 0 2px 8px rgba(30,41,59,.1); }
+    .search { min-width: 190px; flex: 1; max-width: 320px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 9px; outline: none; }
+    .search:focus { border-color: #818cf8; box-shadow: 0 0 0 3px #e0e7ff; }
+    .filter { padding: 8px 9px; border: 1px solid var(--line); border-radius: 9px; color: #475569; background: white; }
+    .tool-btn { padding: 8px 11px; border: 1px solid var(--line); border-radius: 9px; color: #475569; background: white; }
+    .tool-btn:hover { color: var(--primary); border-color: #a5b4fc; background: #eef2ff; }
+    .check-label { display: inline-flex; gap: 6px; align-items: center; color: #475569; font-size: 13px; white-space: nowrap; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 16px; align-items: stretch; }
+    .graph-panel { min-width: 0; overflow: hidden; }
+    .graph-topline { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 12px 15px; border-bottom: 1px solid var(--line); }
+    .legend { display: flex; flex-wrap: wrap; gap: 8px 13px; color: var(--muted); font-size: 11px; }
+    .legend-item { display: inline-flex; gap: 5px; align-items: center; }
+    .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+    .line-sample { width: 22px; border-top: 2px solid var(--primary); display: inline-block; }
+    .line-sample.dashed { border-top-style: dashed; border-color: #64748b; }
+    .hint { color: var(--muted); font-size: 11px; }
+    #graph { display: block; width: 100%; height: 640px; min-height: 420px; background: #fbfdff; touch-action: none; user-select: none; }
+    .canvas-bg { fill: #fbfdff; }
+    .stage-band { fill: #f8faff; stroke: #e5eaf3; stroke-dasharray: 4 5; }
+    .stage-title { fill: #334155; font-size: 15px; font-weight: 700; }
+    .stage-goal { fill: #94a3b8; font-size: 11px; }
+    .edge { fill: none; }
+    .edge-label { fill: #64748b; font-size: 10px; text-anchor: middle; paint-order: stroke; stroke: #fbfdff; stroke-width: 4px; stroke-linejoin: round; }
+    .node { cursor: pointer; transition: opacity .18s; }
+    .node-box { stroke-width: 1.5; }
+    .node.required .node-box { fill: var(--primary-soft); stroke: #6366f1; }
+    .node.recommended .node-box { fill: var(--teal-soft); stroke: #0f766e; }
+    .node.optional .node-box { fill: var(--optional-soft); stroke: #94a3b8; stroke-dasharray: 5 3; }
+    .node.learning .node-box { stroke: var(--warning); stroke-width: 3; }
+    .node.mastered { opacity: .52; }
+    .node.mastered .node-box { stroke: #059669; stroke-width: 2.5; }
+    .node.confused .node-box { stroke: var(--danger); stroke-width: 3; }
+    .node.deep_dive .node-box { stroke: #8b5cf6; stroke-width: 3; }
+    .node.skipped { opacity: .35; }
+    .node.skipped .node-box { stroke-dasharray: 3 3; }
+    .node.selected .node-box { stroke: #111827; stroke-width: 3.5; }
+    .node.dim { opacity: .12; }
+    .node-type { fill: #64748b; font-size: 10px; }
+    .node-importance { fill: #64748b; font-size: 10px; text-anchor: end; }
+    .node-label { fill: #172033; font-size: 13px; font-weight: 650; pointer-events: none; }
+    .collapse-toggle circle { fill: white; stroke: #94a3b8; }
+    .collapse-toggle text { fill: #475569; font-size: 14px; text-anchor: middle; pointer-events: none; }
+    .sidebar { padding: 18px; min-height: 420px; max-height: 702px; overflow: auto; }
+    .sidebar h2 { margin: 0 0 8px; font-size: 20px; line-height: 1.4; }
+    .sidebar h3 { margin: 20px 0 8px; font-size: 13px; }
+    .sidebar p { color: #475569; font-size: 13px; line-height: 1.7; }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 14px; }
+    .badge { display: inline-block; padding: 4px 8px; border-radius: 999px; color: #475569; background: #f1f5f9; font-size: 11px; }
+    .detail-block { padding: 11px 12px; margin-top: 9px; border-radius: 10px; background: #f8fafc; }
+    .detail-label { display: block; margin-bottom: 4px; color: #94a3b8; font-size: 11px; }
+    .detail-text { color: #334155; font-size: 13px; line-height: 1.65; }
+    .status-select { width: 100%; padding: 9px; border: 1px solid var(--line); border-radius: 9px; background: white; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { padding: 5px 8px; border: 1px solid #dbe3ef; border-radius: 8px; color: #4f46e5; background: white; font-size: 11px; text-align: left; }
+    .chip:hover { background: #eef2ff; }
+    .relation-list { margin: 0; padding-left: 18px; color: #475569; font-size: 12px; line-height: 1.8; }
+    .detail-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 14px 0; padding: 4px; border-radius: 10px; background: #f1f5f9; }
+    .detail-tab { min-width: 0; padding: 7px 2px; border: 0; border-radius: 7px; color: var(--muted); background: transparent; font-size: 11px; white-space: nowrap; }
+    .detail-tab.active { color: #3730a3; background: white; box-shadow: 0 2px 7px rgba(30,41,59,.1); font-weight: 650; }
+    .detail-panel[hidden] { display: none; }
+    .source-banner { padding: 11px 12px; margin-bottom: 12px; border: 1px solid #c7d2fe; border-radius: 10px; background: #eef2ff; }
+    .source-banner.ai-generated { border-color: #fde68a; background: #fffbeb; }
+    .source-banner strong { display: block; margin-bottom: 4px; color: #3730a3; font-size: 12px; }
+    .source-banner.ai-generated strong { color: #92400e; }
+    .source-banner span { color: #64748b; font-size: 12px; line-height: 1.65; }
+    .learning-list { margin: 5px 0 0; padding-left: 19px; color: #334155; font-size: 13px; line-height: 1.75; }
+    .learning-list li + li { margin-top: 5px; }
+    .formula-box { padding: 9px 10px; margin-top: 7px; overflow-wrap: anywhere; border: 1px solid #e2e8f0; border-radius: 8px; color: #1e293b; background: white; font-family: "Cambria Math", "STIX Two Math", serif; font-size: 14px; line-height: 1.65; white-space: pre-wrap; }
+    .formula-meta { margin-top: 4px; color: #64748b; font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; font-size: 12px; }
+    .ai-supplement { padding: 11px 12px; margin-top: 12px; border: 1px dashed #d97706; border-radius: 10px; background: #fffbeb; }
+    .ai-supplement strong { display: block; color: #92400e; font-size: 12px; }
+    .practice-card, .resource-card { padding: 12px; margin-top: 9px; border: 1px solid var(--line); border-radius: 10px; background: #fbfdff; }
+    .practice-card strong, .resource-card strong { display: block; color: #334155; font-size: 13px; line-height: 1.6; }
+    .practice-card p, .resource-card p { margin: 6px 0 0; font-size: 12px; }
+    .resource-card a { display: inline-block; margin-top: 7px; color: var(--primary); font-size: 12px; overflow-wrap: anywhere; }
+    .section-note { margin: 12px 0; color: var(--muted); font-size: 11px; line-height: 1.65; }
+    .empty { padding: 22px 8px; color: var(--muted); font-size: 13px; line-height: 1.8; text-align: center; }
+    .lower-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; margin-top: 16px; }
+    .content-panel { padding: 20px; }
+    .content-panel h2 { margin: 0 0 14px; font-size: 18px; }
+    .stage-card { padding: 15px; margin-top: 11px; border: 1px solid var(--line); border-radius: 12px; background: #fbfdff; }
+    .stage-card h3 { margin: 0 0 7px; color: #3730a3; font-size: 15px; }
+    .stage-card p { margin: 6px 0; color: #475569; font-size: 12px; line-height: 1.65; }
+    .stage-card strong { color: #334155; }
+    details.check { padding: 11px 0; border-bottom: 1px solid var(--line); }
+    details.check summary { color: #334155; font-size: 13px; line-height: 1.55; cursor: pointer; }
+    details.check p { margin: 9px 0 0; padding: 10px; border-radius: 8px; color: #475569; background: #f8fafc; font-size: 12px; line-height: 1.7; }
+    .note { padding: 11px 12px; margin-top: 9px; border-left: 3px solid #818cf8; border-radius: 0 8px 8px 0; background: #f8fafc; }
+    .note strong { display: block; margin-bottom: 4px; font-size: 12px; }
+    .note span { color: #64748b; font-size: 12px; line-height: 1.65; }
+    .scope { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 16px; padding: 13px 16px; color: #64748b; font-size: 12px; line-height: 1.7; }
+    .scope div { flex: 1; min-width: 230px; }
+    .note-editor { margin: 4px 0 14px; padding: 12px; border: 1px solid var(--line); border-radius: 11px; background: #fbfdff; }
+    .note-editor textarea { width: 100%; min-height: 92px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; color: #334155; background: white; font: inherit; font-size: 12.5px; line-height: 1.65; resize: vertical; }
+    .note-editor textarea:focus { outline: 2px solid #c7d2fe; border-color: #a5b4fc; }
+    .note-editor-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+    .note-editor-hint { color: var(--muted); font-size: 11px; line-height: 1.55; }
+    .note-primary { padding: 8px 14px; border: 0; border-radius: 9px; color: white; background: var(--primary); font-size: 12px; font-weight: 650; }
+    .note-primary:hover { background: #4338ca; }
+    .note-item { padding: 11px 12px; margin-top: 9px; border-left: 3px solid #10b981; border-radius: 0 8px 8px 0; background: #f6fefb; }
+    .note-item-body { color: #334155; font-size: 12.5px; line-height: 1.7; overflow-wrap: anywhere; }
+    .note-item-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 7px; color: #94a3b8; font-size: 10.5px; }
+    .note-del { border: 0; color: #b91c1c; background: transparent; font-size: 10.5px; cursor: pointer; }
+    .note-del:hover { text-decoration: underline; }
+    .note-tip { padding: 10px 12px; margin-top: 12px; border-radius: 9px; color: #475569; background: #f8fafc; font-size: 11.5px; line-height: 1.7; }
+    .note-sources { margin-top: 14px; }
+    .note-sources summary { color: #475569; font-size: 12px; cursor: pointer; }
+    @media (max-width: 1050px) {
+      .workspace { grid-template-columns: 1fr; }
+      .sidebar { min-height: 0; max-height: none; }
+      .lower-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 650px) {
+      .header-row { display: block; }
+      .progress-card { margin-top: 15px; }
+      #graph { height: 540px; }
+      .search { max-width: none; }
+    }
+    @media print {
+      .toolbar, .sidebar, .lower-grid, .scope { display: none; }
+      .workspace { display: block; }
+      .panel { box-shadow: none; }
+      #graph { height: 760px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-row">
+      <div>
+        <p class="eyebrow">KNOWLEDGE MAP · 可交互学习地图</p>
+        <h1 id="mapTitle">知识地图</h1>
+        <p class="subtitle" id="mapSubtitle"></p>
+        <div class="goal" id="mapGoal"></div>
+      </div>
+      <div class="progress-card" aria-label="学习进度">
+        <div class="progress-number" id="progressNumber">0%</div>
+        <div class="progress-caption">核心节点已掌握</div>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+    </div>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <main>
+    <section class="panel toolbar" aria-label="地图工具栏">
+      <div class="view-tabs" role="tablist">
+        <button class="view-tab active" id="overviewTab" role="tab">领域全景</button>
+        <button class="view-tab" id="pathTab" role="tab">学习路径</button>
+        <button class="view-tab" id="focusTab" role="tab">局部视图</button>
+      </div>
+      <input class="search" id="searchInput" type="search" placeholder="搜索节点、解释或编号" aria-label="搜索节点">
+      <select class="filter" id="importanceFilter" aria-label="按重要程度筛选">
+        <option value="all">全部重要程度</option>
+        <option value="required">必需</option>
+        <option value="recommended">推荐</option>
+        <option value="optional">选学</option>
+      </select>
+      <select class="filter" id="statusFilter" aria-label="按掌握状态筛选">
+        <option value="all">全部状态</option>
+        <option value="not_started">未开始</option>
+        <option value="learning">学习中</option>
+        <option value="mastered">已掌握</option>
+        <option value="confused">不理解</option>
+        <option value="deep_dive">希望深入</option>
+        <option value="skipped">暂时跳过</option>
+      </select>
+      <select class="filter" id="typeFilter" aria-label="按节点类型筛选">
+        <option value="all">全部类型</option>
+        <option value="concept">概念</option>
+        <option value="principle">原理</option>
+        <option value="method">方法</option>
+        <option value="tool">工具</option>
+        <option value="practice">实践</option>
+        <option value="milestone">里程碑</option>
+      </select>
+      <label class="check-label"><input id="advancedToggle" type="checkbox"> 显示 L4 拓展</label>
+      <button class="tool-btn" id="collapseBtn" title="折叠到 L1、L2">折叠细节</button>
+      <button class="tool-btn" id="expandBtn">展开全部</button>
+      <button class="tool-btn" id="zoomOutBtn" aria-label="缩小">−</button>
+      <button class="tool-btn" id="zoomInBtn" aria-label="放大">＋</button>
+      <button class="tool-btn" id="fitBtn">适应画布</button>
+      <button class="tool-btn" id="exportBtn">导出进度 JSON</button>
+      <button class="tool-btn" id="importNotesBtn" title="从 JSON 或纯文本文件导入笔记">导入笔记</button>
+      <input type="file" id="notesFile" accept=".json,.txt,.md,application/json,text/plain" hidden>
+    </section>
+
+    <section class="focus-bar" id="focusBar" aria-label="局部视图设置" hidden>
+      <span class="focus-title" id="focusLabel">局部视图</span>
+      <select class="filter" id="focusDepth" aria-label="邻域层数">
+        <option value="1">1 层邻域</option>
+        <option value="2" selected>2 层邻域</option>
+        <option value="3">3 层邻域</option>
+      </select>
+      <span class="focus-hint" id="focusCount"></span>
+      <button class="tool-btn" id="focusExitBtn">回到全景</button>
+    </section>
+
+    <section class="workspace">
+      <div class="panel graph-panel">
+        <div class="graph-topline">
+          <div class="legend">
+            <span class="legend-item"><i class="dot" style="background:#e0e7ff;border:1px solid #6366f1"></i>必需</span>
+            <span class="legend-item"><i class="dot" style="background:#ccfbf1;border:1px solid #0f766e"></i>推荐</span>
+            <span class="legend-item"><i class="dot" style="background:#f1f5f9;border:1px dashed #64748b"></i>选学</span>
+            <span class="legend-item"><i class="line-sample"></i>前置／应用</span>
+            <span class="legend-item"><i class="line-sample dashed"></i>进阶／对比</span>
+            <span class="legend-item">◆概念　◎原理　→方法　⚙工具　✓实践</span>
+          </div>
+          <span class="hint">单击看详情 · 双击折叠 · 拖动平移 · 滚轮缩放</span>
+        </div>
+        <svg id="graph" role="img" aria-label="可交互知识地图">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b"></path>
+            </marker>
+          </defs>
+          <rect class="canvas-bg" width="100%" height="100%"></rect>
+          <g id="viewport"></g>
+        </svg>
+      </div>
+      <aside class="panel sidebar" id="details" aria-live="polite"></aside>
+    </section>
+
+    <section class="lower-grid">
+      <div class="panel content-panel">
+        <h2>分阶段学习计划</h2>
+        <div id="stagePlans"></div>
+      </div>
+      <div class="panel content-panel">
+        <h2>易混概念与常见误区</h2>
+        <div id="supportNotes"></div>
+        <h2 style="margin-top:24px">自测与掌握度检查</h2>
+        <div id="selfCheck"></div>
+      </div>
+    </section>
+
+    <section class="panel scope" id="scopeInfo"></section>
+  </main>
+
+  <script>
+    const MAP_DATA = /*__MAP_DATA__*/{};
+    const MAP_FOCUS = /*__MAP_FOCUS__*/null;
+
+    const TYPE_LABELS = {concept:"概念", principle:"原理", method:"方法", tool:"工具", practice:"实践", milestone:"里程碑"};
+    const TYPE_ICONS = {concept:"◆", principle:"◎", method:"→", tool:"⚙", practice:"✓", milestone:"★"};
+    const IMPORTANCE_LABELS = {required:"必需", recommended:"推荐", optional:"选学"};
+    const DIFFICULTY_LABELS = {beginner:"入门", intermediate:"进阶", advanced:"高级"};
+    const STATUS_LABELS = {not_started:"未开始", learning:"学习中", mastered:"已掌握", confused:"不理解", deep_dive:"希望深入", skipped:"暂时跳过"};
+    const RELATION_LABELS = {prerequisite:"前置", contains:"包含", parallel:"并列", contrast:"对比", application:"应用", advanced:"进阶"};
+    const NODE_W = 215;
+    const NODE_H = 72;
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const nodeById = new Map(MAP_DATA.nodes.map(node => [node.id, node]));
+    const containsChildren = new Map();
+    const stageByNode = new Map();
+
+    MAP_DATA.edges.filter(edge => edge.relation === "contains").forEach(edge => {
+      if (!containsChildren.has(edge.source)) containsChildren.set(edge.source, []);
+      containsChildren.get(edge.source).push(edge.target);
+    });
+    MAP_DATA.stages.forEach(stage => stage.node_ids.forEach(id => {
+      if (!stageByNode.has(id)) stageByNode.set(id, stage.id);
+    }));
+
+    const state = {
+      view: "overview",
+      detailTab: "overview",
+      selected: null,
+      collapsed: new Set(),
+      showAdvanced: false,
+      search: "",
+      importance: "all",
+      status: "all",
+      type: "all",
+      focus: null,
+      focusDepth: 2,
+      notes: {},
+      transform: {x: 30, y: 30, k: 1},
+      bounds: {width: 1000, height: 600}
+    };
+
+    const svg = document.getElementById("graph");
+    const viewport = document.getElementById("viewport");
+    const storageKey = "knowledge-map-state:v2";
+    const legacyStorageKey = "knowledge-map-progress:" + MAP_DATA.title;
+
+    function esc(value) {
+      return String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+    }
+
+    function svgElement(tag, attrs = {}, text) {
+      const element = document.createElementNS(SVG_NS, tag);
+      Object.entries(attrs).forEach(([key, value]) => element.setAttribute(key, value));
+      if (text !== undefined) element.textContent = text;
+      return element;
+    }
+
+    function loadProgress() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+        const fallback = saved ? null : JSON.parse(localStorage.getItem(legacyStorageKey) || "null");
+        const payload = saved || fallback;
+        if (!payload) return;
+        if (payload.statuses) Object.entries(payload.statuses).forEach(([id, status]) => {
+          if (nodeById.has(id) && STATUS_LABELS[status]) nodeById.get(id).status = status;
+        });
+        if (payload.notes) Object.entries(payload.notes).forEach(([id, list]) => {
+          if (nodeById.has(id) && Array.isArray(list)) state.notes[id] = list.filter(note => note && note.text);
+        });
+      } catch (_) {}
+    }
+
+    function saveProgress() {
+      const statuses = {};
+      MAP_DATA.nodes.forEach(node => statuses[node.id] = node.status || "not_started");
+      try {
+        localStorage.setItem(storageKey, JSON.stringify({mapTitle: MAP_DATA.title, statuses, notes: state.notes}));
+      } catch (_) {}
+    }
+
+    function notesFor(nodeId) {
+      return state.notes[nodeId] || [];
+    }
+
+    function noteCount() {
+      return Object.values(state.notes).reduce((sum, list) => sum + list.length, 0);
+    }
+
+    function addNote(nodeId, text) {
+      const value = String(text || "").trim();
+      if (!value) return false;
+      const list = notesFor(nodeId);
+      if (list.some(note => note.text === value)) return false;
+      if (!state.notes[nodeId]) state.notes[nodeId] = [];
+      state.notes[nodeId].push({id: "n" + Date.now() + Math.random().toString(36).slice(2, 6), text: value, created_at: new Date().toISOString()});
+      saveProgress();
+      return true;
+    }
+
+    function removeNote(nodeId, noteId) {
+      if (!state.notes[nodeId]) return;
+      state.notes[nodeId] = state.notes[nodeId].filter(note => note.id !== noteId);
+      if (!state.notes[nodeId].length) delete state.notes[nodeId];
+      saveProgress();
+    }
+
+    function formatDate(value) {
+      const date = value ? new Date(value) : new Date();
+      if (Number.isNaN(date.getTime())) return "";
+      const pad = number => String(number).padStart(2, "0");
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
+
+    function descendants(id) {
+      const result = new Set();
+      const queue = [...(containsChildren.get(id) || [])];
+      while (queue.length) {
+        const current = queue.shift();
+        if (result.has(current)) continue;
+        result.add(current);
+        queue.push(...(containsChildren.get(current) || []));
+      }
+      return result;
+    }
+
+    function hiddenByCollapse() {
+      const hidden = new Set();
+      state.collapsed.forEach(id => descendants(id).forEach(child => hidden.add(child)));
+      return hidden;
+    }
+
+    function rootNode() {
+      return {
+        id: "__root__", label: MAP_DATA.title, level: 0, type: "milestone",
+        importance: "required", difficulty: "beginner", status: "not_started",
+        summary: MAP_DATA.subtitle || "领域根节点", mastery: "建立整体认知"
+      };
+    }
+
+    function sortNodes(a, b) {
+      return (a.order || 9999) - (b.order || 9999) || a.label.localeCompare(b.label, "zh-CN");
+    }
+
+    function neighborhood(id, depth) {
+      const keep = new Set([id]);
+      if (!nodeById.has(id)) return keep;
+      const adjacency = new Map();
+      MAP_DATA.edges.forEach(edge => {
+        if (!adjacency.has(edge.source)) adjacency.set(edge.source, []);
+        if (!adjacency.has(edge.target)) adjacency.set(edge.target, []);
+        adjacency.get(edge.source).push(edge.target);
+        adjacency.get(edge.target).push(edge.source);
+      });
+      let frontier = [id];
+      for (let step = 0; step < depth && frontier.length; step += 1) {
+        const next = [];
+        frontier.forEach(current => (adjacency.get(current) || []).forEach(neighbor => {
+          if (!keep.has(neighbor)) {
+            keep.add(neighbor);
+            next.push(neighbor);
+          }
+        }));
+        frontier = next;
+      }
+      return keep;
+    }
+
+    function layoutByLevel(visible, withRoot) {
+      const root = rootNode();
+      const items = withRoot ? [root, ...visible] : [...visible];
+      const groups = {0: withRoot ? [root] : [], 1: [], 2: [], 3: [], 4: []};
+      visible.forEach(node => groups[node.level].push(node));
+      Object.values(groups).forEach(group => group.sort(sortNodes));
+      const maxRows = Math.max(1, ...Object.values(groups).map(group => group.length));
+      const height = Math.max(590, maxRows * 116 + 100);
+      const positions = new Map();
+      Object.entries(groups).forEach(([level, group]) => {
+        const gap = 116;
+        const startY = (height - (group.length - 1) * gap) / 2 - NODE_H / 2;
+        group.forEach((node, index) => positions.set(node.id, {
+          x: 30 + Number(level) * 275,
+          y: startY + index * gap,
+          node
+        }));
+      });
+      const edges = MAP_DATA.edges.filter(edge => positions.has(edge.source) && positions.has(edge.target));
+      if (withRoot && visible.length) {
+        const firstLevel = visible.some(node => node.level === 1) ? 1 : Math.min(...visible.map(node => node.level));
+        visible.filter(node => node.level === firstLevel).forEach(node => {
+          edges.push({source: "__root__", target: node.id, relation: "contains"});
+        });
+      }
+      return {items, positions, edges, bands: [], width: 1390, height};
+    }
+
+    function overviewLayout() {
+      const hidden = hiddenByCollapse();
+      const visible = MAP_DATA.nodes.filter(node => !hidden.has(node.id) && (state.showAdvanced || node.level !== 4));
+      return layoutByLevel(visible, true);
+    }
+
+    function focusNodeId() {
+      if (state.focus && nodeById.has(state.focus)) return state.focus;
+      if (state.selected && nodeById.has(state.selected)) return state.selected;
+      const ordered = MAP_DATA.nodes.slice().sort(sortNodes);
+      const required = ordered.find(node => node.importance === "required");
+      return (required || ordered[0] || {}).id || null;
+    }
+
+    function focusLayout() {
+      const keep = neighborhood(focusNodeId(), state.focusDepth);
+      const visible = MAP_DATA.nodes.filter(node =>
+        keep.has(node.id) && (state.showAdvanced || node.level !== 4 || node.id === state.focus)
+      );
+      return layoutByLevel(visible, false);
+    }
+
+    function pathLayout() {
+      const visible = MAP_DATA.nodes.filter(node => state.showAdvanced || node.level !== 4);
+      const root = rootNode();
+      const columns = [{id: "__start", title: "起点", goal: "从当前基础出发", nodes: [root]}];
+      MAP_DATA.stages.forEach(stage => columns.push({
+        id: stage.id, title: stage.title, goal: stage.goal || "",
+        nodes: visible.filter(node => (node.stage_id || stageByNode.get(node.id)) === stage.id).sort(sortNodes)
+      }));
+      const assigned = new Set(columns.flatMap(column => column.nodes.map(node => node.id)));
+      const unassigned = visible.filter(node => !assigned.has(node.id)).sort(sortNodes);
+      if (unassigned.length || columns.length === 1) columns.push({id: "__other", title: "待安排", goal: "尚未归入阶段", nodes: unassigned});
+
+      const maxRows = Math.max(1, ...columns.map(column => column.nodes.length));
+      const height = Math.max(590, maxRows * 108 + 175);
+      const positions = new Map([[root.id, {x: 30, y: 112, node: root}]]);
+      const bands = [];
+      columns.forEach((column, columnIndex) => {
+        const x = 30 + columnIndex * 275;
+        if (column.id !== "__start") bands.push({x: x - 14, y: 18, width: 246, height: height - 38, title: column.title, goal: column.goal});
+        column.nodes.forEach((node, index) => {
+          if (node.id !== "__root__") positions.set(node.id, {x, y: 112 + index * 108, node});
+        });
+      });
+      const edges = MAP_DATA.edges.filter(edge =>
+        ["prerequisite", "application", "advanced"].includes(edge.relation) && positions.has(edge.source) && positions.has(edge.target)
+      );
+      const firstStage = columns.find(column => column.id !== "__start" && column.nodes.length);
+      if (firstStage) firstStage.nodes.slice(0, 2).forEach(node => edges.push({source: "__root__", target: node.id, relation: "prerequisite"}));
+      return {items: [root, ...visible], positions, edges, bands, width: Math.max(900, columns.length * 275 + 40), height};
+    }
+
+    function matchesFilters(node) {
+      if (node.id === "__root__") return true;
+      const haystack = (node.id + " " + node.label + " " + (node.summary || "")).toLowerCase();
+      return (!state.search || haystack.includes(state.search)) &&
+        (state.importance === "all" || node.importance === state.importance) &&
+        (state.status === "all" || (node.status || "not_started") === state.status) &&
+        (state.type === "all" || node.type === state.type);
+    }
+
+    function edgePath(source, target) {
+      const sx = source.x, sy = source.y, tx = target.x, ty = target.y;
+      if (Math.abs(sx - tx) < 40) {
+        const downward = ty >= sy;
+        const start = {x: sx + NODE_W / 2, y: sy + (downward ? NODE_H : 0)};
+        const end = {x: tx + NODE_W / 2, y: ty + (downward ? 0 : NODE_H)};
+        const bend = Math.max(35, Math.abs(end.y - start.y) / 2);
+        return {d: `M ${start.x} ${start.y} C ${start.x} ${start.y + (downward ? bend : -bend)}, ${end.x} ${end.y - (downward ? bend : -bend)}, ${end.x} ${end.y}`, labelX: (start.x + end.x) / 2 + 8, labelY: (start.y + end.y) / 2};
+      }
+      const forward = tx > sx;
+      const start = {x: sx + (forward ? NODE_W : 0), y: sy + NODE_H / 2};
+      const end = {x: tx + (forward ? 0 : NODE_W), y: ty + NODE_H / 2};
+      const bend = Math.max(45, Math.abs(end.x - start.x) * .45);
+      return {d: `M ${start.x} ${start.y} C ${start.x + (forward ? bend : -bend)} ${start.y}, ${end.x - (forward ? bend : -bend)} ${end.y}, ${end.x} ${end.y}`, labelX: (start.x + end.x) / 2, labelY: (start.y + end.y) / 2 - 7};
+    }
+
+    function drawEdge(edge, positions) {
+      const style = {
+        contains: {stroke: "#d6dde8", width: 1.4, dash: "", arrow: false},
+        prerequisite: {stroke: "#4f46e5", width: 2, dash: "", arrow: true},
+        parallel: {stroke: "#a8b3c3", width: 1.3, dash: "2 5", arrow: false},
+        contrast: {stroke: "#ef4444", width: 1.4, dash: "5 4", arrow: false},
+        application: {stroke: "#0f766e", width: 2, dash: "", arrow: true},
+        advanced: {stroke: "#64748b", width: 1.7, dash: "7 5", arrow: true}
+      }[edge.relation];
+      const pathInfo = edgePath(positions.get(edge.source), positions.get(edge.target));
+      const group = svgElement("g", {class: "edge-group"});
+      const attrs = {d: pathInfo.d, class: "edge", stroke: style.stroke, "stroke-width": style.width};
+      if (style.dash) attrs["stroke-dasharray"] = style.dash;
+      if (style.arrow) attrs["marker-end"] = "url(#arrow)";
+      const path = svgElement("path", attrs);
+      const sourceLabel = edge.source === "__root__" ? "起点" : nodeById.get(edge.source)?.label;
+      const targetLabel = nodeById.get(edge.target)?.label;
+      path.appendChild(svgElement("title", {}, `${sourceLabel} → ${targetLabel}：${RELATION_LABELS[edge.relation]}${edge.label ? "（" + edge.label + "）" : ""}`));
+      group.appendChild(path);
+      if (edge.label || edge.relation === "contrast") {
+        group.appendChild(svgElement("text", {x: pathInfo.labelX, y: pathInfo.labelY, class: "edge-label"}, edge.label || RELATION_LABELS[edge.relation]));
+      }
+      return group;
+    }
+
+    function wrapLabel(label) {
+      const chars = [...String(label)];
+      if (chars.length <= 13) return [label];
+      const lines = [];
+      for (let index = 0; index < chars.length && lines.length < 2; index += 13) lines.push(chars.slice(index, index + 13).join(""));
+      if (chars.length > 26) lines[1] = lines[1].slice(0, 12) + "…";
+      return lines;
+    }
+
+    function drawNode(node, position) {
+      const children = containsChildren.get(node.id) || [];
+      const classes = ["node", node.importance, node.status || "not_started"];
+      if (state.selected === node.id || (state.view === "focus" && state.focus === node.id)) classes.push("selected");
+      if (!matchesFilters(node)) classes.push("dim");
+      const group = svgElement("g", {class: classes.join(" "), transform: `translate(${position.x},${position.y})`, "data-id": node.id, tabindex: "0", role: "button", "aria-label": node.label});
+      const radius = {concept: 18, principle: 4, method: 12, tool: 1, practice: 24, milestone: 9}[node.type] || 10;
+      const box = svgElement("rect", {width: NODE_W, height: NODE_H, rx: radius, class: "node-box"});
+      group.appendChild(box);
+      const title = svgElement("title", {}, `${node.label}\n${node.summary || ""}\n状态：${STATUS_LABELS[node.status || "not_started"]}`);
+      group.appendChild(title);
+      const typeText = node.id === "__root__" ? "★ 领域根节点" : `${TYPE_ICONS[node.type] || "◆"} ${TYPE_LABELS[node.type] || node.type} · L${node.level}`;
+      group.appendChild(svgElement("text", {x: 14, y: 18, class: "node-type"}, typeText));
+      group.appendChild(svgElement("text", {x: NODE_W - 13, y: 18, class: "node-importance"}, IMPORTANCE_LABELS[node.importance] || ""));
+      const lines = wrapLabel(node.label);
+      const label = svgElement("text", {x: 14, y: lines.length === 1 ? 49 : 41, class: "node-label"});
+      lines.forEach((line, index) => label.appendChild(svgElement("tspan", {x: 14, dy: index === 0 ? 0 : 17}, line)));
+      group.appendChild(label);
+
+      if (children.length && node.id !== "__root__") {
+        const toggle = svgElement("g", {class: "collapse-toggle", transform: `translate(${NODE_W - 17},${NODE_H - 16})`, "aria-label": state.collapsed.has(node.id) ? "展开分支" : "折叠分支"});
+        toggle.appendChild(svgElement("circle", {r: 10}));
+        toggle.appendChild(svgElement("text", {y: 5}, state.collapsed.has(node.id) ? "+" : "−"));
+        toggle.addEventListener("click", event => {
+          event.stopPropagation();
+          toggleCollapse(node.id);
+        });
+        group.appendChild(toggle);
+      }
+
+      group.addEventListener("click", event => {
+        event.stopPropagation();
+        selectNode(node.id);
+      });
+      group.addEventListener("dblclick", event => {
+        event.stopPropagation();
+        if (children.length) toggleCollapse(node.id);
+      });
+      group.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          selectNode(node.id);
+        }
+      });
+      return group;
+    }
+
+    function applyTransform() {
+      const {x, y, k} = state.transform;
+      viewport.setAttribute("transform", `translate(${x},${y}) scale(${k})`);
+    }
+
+    function syncSvgSize() {
+      const width = svg.clientWidth || 900;
+      const height = svg.clientHeight || 600;
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    }
+
+    function fitGraph() {
+      syncSvgSize();
+      const width = svg.clientWidth || 900;
+      const height = svg.clientHeight || 600;
+      const k = Math.max(.25, Math.min(1.3, (width - 36) / state.bounds.width, (height - 36) / state.bounds.height));
+      state.transform.k = k;
+      state.transform.x = (width - state.bounds.width * k) / 2;
+      state.transform.y = (height - state.bounds.height * k) / 2;
+      applyTransform();
+    }
+
+    function renderGraph(shouldFit = false) {
+      const layout = state.view === "overview" ? overviewLayout()
+        : state.view === "focus" ? focusLayout()
+        : pathLayout();
+      state.bounds = {width: layout.width, height: layout.height};
+      viewport.replaceChildren();
+      const bandLayer = svgElement("g", {class: "band-layer"});
+      layout.bands.forEach(band => {
+        bandLayer.appendChild(svgElement("rect", {x: band.x, y: band.y, width: band.width, height: band.height, rx: 13, class: "stage-band"}));
+        bandLayer.appendChild(svgElement("text", {x: band.x + 16, y: band.y + 28, class: "stage-title"}, band.title));
+        bandLayer.appendChild(svgElement("text", {x: band.x + 16, y: band.y + 47, class: "stage-goal"}, band.goal));
+      });
+      viewport.appendChild(bandLayer);
+      const edgeLayer = svgElement("g", {class: "edge-layer"});
+      layout.edges.forEach(edge => edgeLayer.appendChild(drawEdge(edge, layout.positions)));
+      viewport.appendChild(edgeLayer);
+      const nodeLayer = svgElement("g", {class: "node-layer"});
+      layout.items.forEach(node => {
+        const position = layout.positions.get(node.id);
+        if (position) nodeLayer.appendChild(drawNode(node, position));
+      });
+      viewport.appendChild(nodeLayer);
+      applyTransform();
+      if (shouldFit) requestAnimationFrame(fitGraph);
+    }
+
+    function toggleCollapse(id) {
+      if (state.collapsed.has(id)) state.collapsed.delete(id);
+      else state.collapsed.add(id);
+      renderGraph(false);
+    }
+
+    function selectNode(id) {
+      if (id === "__root__") {
+        state.selected = null;
+      } else {
+        state.selected = id;
+      }
+      renderDetails();
+      renderGraph(false);
+    }
+
+    function nodeChip(id) {
+      const node = nodeById.get(id);
+      return node ? `<button class="chip" data-goto="${esc(id)}">${esc(node.id)} · ${esc(node.label)}</button>` : "";
+    }
+
+    function bindNodeChips() {
+      document.querySelectorAll("[data-goto]").forEach(button => button.addEventListener("click", () => {
+        const id = button.getAttribute("data-goto");
+        state.selected = id;
+        if (state.view === "overview") {
+          state.collapsed.forEach(collapsed => {
+            if (descendants(collapsed).has(id)) state.collapsed.delete(collapsed);
+          });
+          const node = nodeById.get(id);
+          if (node?.level === 4) {
+            state.showAdvanced = true;
+            document.getElementById("advancedToggle").checked = true;
+          }
+        }
+        renderDetails();
+        renderGraph(false);
+      }));
+    }
+
+    function formatText(value) {
+      return esc(value).replace(/\n/g, "<br>");
+    }
+
+    function textBlock(label, value) {
+      return value ? `<div class="detail-block"><span class="detail-label">${esc(label)}</span><div class="detail-text">${formatText(value)}</div></div>` : "";
+    }
+
+    function listBlock(label, items) {
+      const values = (items || []).filter(Boolean);
+      return values.length ? `<div class="detail-block"><span class="detail-label">${esc(label)}</span><ul class="learning-list">${values.map(item => `<li>${formatText(item)}</li>`).join("")}</ul></div>` : "";
+    }
+
+    function safeUrl(value) {
+      if (!value) return "";
+      try {
+        const url = new URL(String(value));
+        return ["http:", "https:"].includes(url.protocol) ? url.href : "";
+      } catch (_) {
+        return "";
+      }
+    }
+
+    function sourceBanner(content) {
+      const sourceBased = content.source_mode === "source_based";
+      const title = sourceBased ? "依据上传资料" : "AI 生成 · 未使用上传资料";
+      const fallback = sourceBased
+        ? "主要内容严格依据所列资料；AI 补充会单独标注。"
+        : "由 AI 按节点目标生成；关键事实、公式与结论应结合可靠资料核验。";
+      return `<div class="source-banner ${sourceBased ? "" : "ai-generated"}"><strong>${title}</strong><span>${formatText(content.basis || fallback)}</span></div>`;
+    }
+
+    function renderLearning(node) {
+      const content = node.content;
+      if (!content) {
+        return `<div class="empty">这个节点还没有学习卡。<br>让助手“生成当前节点的学习内容”即可补齐；未上传资料时由 AI 生成，上传资料后严格以资料为准。</div>`;
+      }
+      const formulas = (content.formulas || []).map(formula => `
+        <div class="formula-box">${formatText(formula.expression)}
+          ${formula.meaning ? `<div class="formula-meta">变量与含义：${formatText(formula.meaning)}</div>` : ""}
+          ${formula.conditions ? `<div class="formula-meta">适用条件：${formatText(formula.conditions)}</div>` : ""}
+        </div>`).join("");
+      const supplements = (content.ai_supplement || []).filter(Boolean);
+      return `
+        ${sourceBanner(content)}
+        ${textBlock("它是什么", content.plain_explanation)}
+        ${textBlock("为什么需要它", content.why_it_matters)}
+        ${textBlock("直观理解", content.analogy)}
+        ${listBlock("正式内容 · 关键点", content.key_points)}
+        ${formulas ? `<div class="detail-block"><span class="detail-label">正式内容 · 公式</span>${formulas}</div>` : ""}
+        ${listBlock("易混与易错", content.common_mistakes)}
+        ${textBlock("项目／实际应用", content.project_connection)}
+        ${supplements.length ? `<div class="ai-supplement"><strong>AI 补充 · 不属于资料原文</strong><ul class="learning-list">${supplements.map(item => `<li>${formatText(item)}</li>`).join("")}</ul></div>` : ""}
+        ${renderSourcesFold(node)}`;
+    }
+
+    function renderPractice(node) {
+      const content = node.content || {};
+      const practices = (content.practice || []).slice();
+      if (!practices.length && node.practice) practices.push({task: node.practice, completion: node.mastery});
+      const tests = content.self_test || [];
+      const practiceHtml = practices.map((item, index) => `
+        <article class="practice-card"><strong>练习 ${index + 1}：${formatText(item.task)}</strong>
+          <p><b>完成标准：</b>${formatText(item.completion || "达到本节点掌握标准")}</p>
+        </article>`).join("");
+      const testHtml = tests.map((item, index) => `
+        <details class="check"><summary>自测 ${index + 1}：${esc(item.question)}</summary><p><strong>参考答案／判断依据</strong><br>${formatText(item.answer)}</p></details>`).join("");
+      return `
+        <p class="section-note">先独立完成，再展开答案。练习与自测可由 AI 设计；有上传资料时，题目和答案不得超出资料能够支持的结论。</p>
+        <h3>练习任务</h3>
+        ${practiceHtml || "<div class='empty'>尚未配置节点练习。</div>"}
+        <h3>自测题</h3>
+        ${testHtml || "<div class='empty'>尚未配置节点自测。</div>"}`;
+    }
+
+    function resourceCard(item, label) {
+      const url = safeUrl(item.url);
+      return `<article class="resource-card"><span class="detail-label">${esc(label)}</span><strong>${formatText(item.title)}</strong>
+        ${item.locator ? `<p><b>位置：</b>${formatText(item.locator)}</p>` : ""}
+        ${item.note ? `<p>${formatText(item.note)}</p>` : ""}
+        ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">打开资料 ↗</a>` : ""}
+      </article>`;
+    }
+
+    function renderSourcesFold(node) {
+      const content = node.content;
+      if (!content) return "";
+      const sources = (content.sources || []).map(item => resourceCard(item, "内容依据")).join("");
+      const resources = (content.resources || []).map(item => resourceCard(item, "进一步学习")).join("");
+      const count = (content.sources || []).length + (content.resources || []).length;
+      if (!count) return "";
+      return `<details class="check note-sources"><summary>延伸资料与内容依据（${count} 项）</summary><div>${sources}${resources}</div></details>`;
+    }
+
+    function renderNotes(node) {
+      const list = notesFor(node.id);
+      const items = list.slice().reverse().map(note => `
+        <article class="note-item">
+          <div class="note-item-body">${formatText(note.text)}</div>
+          <div class="note-item-meta"><span>${esc(formatDate(note.created_at))}</span><button class="note-del" data-note-del="${esc(note.id)}">删除</button></div>
+        </article>`).join("");
+      return `
+        <p class="section-note">这里只记录你自己的笔记：摘录、推导、疑问、待办都可以。笔记不会改动学习卡内容，也不会写进地图 JSON。</p>
+        <div class="note-editor">
+          <textarea id="noteInput" placeholder="在「${esc(node.label)}」下记一笔，例如：角谱传递函数里根号内为负时对应倏逝波，不能传播。"></textarea>
+          <div class="note-editor-row">
+            <span class="note-editor-hint">同一节点可记多条，换行会保留。</span>
+            <button class="note-primary" id="addNoteBtn">保存笔记</button>
+          </div>
+        </div>
+        <h3>已有笔记（${list.length}）</h3>
+        ${items || "<div class='empty'>这个节点还没有笔记。</div>"}
+        <div class="note-tip">笔记存在本机浏览器里，换电脑、换浏览器或清理缓存都不会自动同步；批量补录请用工具栏的“导入笔记”。</div>`;
+    }
+
+    function renderDetails() {
+      const container = document.getElementById("details");
+      const node = nodeById.get(state.selected);
+      if (!node) {
+        const next = (MAP_DATA.next_nodes || []).map(nodeChip).join("");
+        container.innerHTML = `
+          <h2>从地图开始</h2>
+          <p>点击节点查看解释、前置知识、掌握标准与练习。双击节点可折叠或展开分支。</p>
+          <p>“学习内容”提供知识卡，“练习自测”隐藏答案，“我的笔记”记录你自己的摘录与疑问。</p>
+          <p>详情里的“聚焦此节点（局部视图）”可切到局部视图，只看它周围几层邻域。</p>
+          <div class="detail-block"><span class="detail-label">当前目标</span><div class="detail-text">${esc(MAP_DATA.learner?.goal || "建立领域整体认知")}</div></div>
+          <div class="detail-block"><span class="detail-label">当前基础</span><div class="detail-text">${esc(MAP_DATA.learner?.level || "未标注")}</div></div>
+          <h3>建议优先学习</h3>
+          <div class="chips">${next || "<span class='detail-text'>请从全景图的必需节点开始。</span>"}</div>
+          <div class="empty">筛选只改变节点的视觉权重，不会删除知识关系。<br>“导出进度 JSON”会保存完整地图和最新状态。</div>`;
+        bindNodeChips();
+        return;
+      }
+      const prerequisites = MAP_DATA.edges.filter(edge => edge.relation === "prerequisite" && edge.target === node.id).map(edge => nodeChip(edge.source)).join("");
+      const related = MAP_DATA.edges.filter(edge => edge.source === node.id || edge.target === node.id);
+      const stageId = node.stage_id || stageByNode.get(node.id);
+      const stage = MAP_DATA.stages.find(item => item.id === stageId);
+      const options = Object.entries(STATUS_LABELS).map(([value, label]) => `<option value="${value}" ${(node.status || "not_started") === value ? "selected" : ""}>${label}</option>`).join("");
+      const tabs = [["overview", "节点概览"], ["learning", "学习内容"], ["practice", "练习自测"], ["notes", "我的笔记"]];
+      const panelHidden = name => state.detailTab === name ? "" : "hidden";
+      container.innerHTML = `
+        <h2>${esc(node.label)}</h2>
+        <div class="badges">
+          <span class="badge">${esc(node.id)}</span><span class="badge">L${node.level}</span>
+          <span class="badge">${esc(TYPE_LABELS[node.type] || node.type)}</span>
+          <span class="badge">${esc(IMPORTANCE_LABELS[node.importance])}</span>
+          <span class="badge">${esc(DIFFICULTY_LABELS[node.difficulty])}</span>
+          ${node.order ? `<span class="badge">顺序 ${node.order}</span>` : ""}
+          ${node.content ? `<span class="badge">${node.content.source_mode === "source_based" ? "资料学习卡" : "AI 学习卡"}</span>` : ""}
+        </div>
+        <div class="detail-tabs" role="tablist" aria-label="节点详情栏目">
+          ${tabs.map(([value, label]) => `<button class="detail-tab ${state.detailTab === value ? "active" : ""}" data-detail-tab="${value}" role="tab" aria-selected="${state.detailTab === value}">${label}</button>`).join("")}
+        </div>
+        <section class="detail-panel" id="overviewPanel" ${panelHidden("overview")}>
+          <div class="detail-block"><span class="detail-label">是什么</span><div class="detail-text">${esc(node.summary)}</div></div>
+          ${node.example ? `<div class="detail-block"><span class="detail-label">类比／例子／辨析</span><div class="detail-text">${esc(node.example)}</div></div>` : ""}
+          <div class="detail-block"><span class="detail-label">掌握标准</span><div class="detail-text">${esc(node.mastery)}</div></div>
+          ${node.practice ? `<div class="detail-block"><span class="detail-label">实践任务</span><div class="detail-text">${esc(node.practice)}</div></div>` : ""}
+          ${stage ? `<div class="detail-block"><span class="detail-label">所属阶段</span><div class="detail-text">${esc(stage.title)} · ${esc(stage.goal || "")}</div></div>` : ""}
+          <button class="tool-btn focus-node-btn" id="focusNodeBtn">聚焦此节点（局部视图）</button>
+          <h3>更新我的状态</h3>
+          <select class="status-select" id="nodeStatus">${options}</select>
+          <h3>前置知识</h3>
+          <div class="chips">${prerequisites || "<span class='detail-text'>无显式前置节点，可作为起点。</span>"}</div>
+          <h3>知识关系</h3>
+          <ul class="relation-list">${related.map(edge => {
+            const outgoing = edge.source === node.id;
+            const otherId = outgoing ? edge.target : edge.source;
+            const other = nodeById.get(otherId);
+            return `<li>${outgoing ? "本节点" : esc(other?.label)} —${esc(RELATION_LABELS[edge.relation])}→ ${outgoing ? esc(other?.label) : "本节点"}${edge.label ? `：${esc(edge.label)}` : ""}</li>`;
+          }).join("") || "<li>暂无显式关系</li>"}</ul>
+        </section>
+        <section class="detail-panel" id="learningPanel" ${panelHidden("learning")}>${renderLearning(node)}</section>
+        <section class="detail-panel" id="practicePanel" ${panelHidden("practice")}>${renderPractice(node)}</section>
+        <section class="detail-panel" id="notesPanel" ${panelHidden("notes")}>${renderNotes(node)}</section>`;
+      container.querySelectorAll("[data-detail-tab]").forEach(button => button.addEventListener("click", () => {
+        state.detailTab = button.getAttribute("data-detail-tab") || "overview";
+        renderDetails();
+      }));
+      const addNoteBtn = document.getElementById("addNoteBtn");
+      if (addNoteBtn) addNoteBtn.addEventListener("click", () => {
+        const input = document.getElementById("noteInput");
+        if (!input) return;
+        if (!addNote(node.id, input.value)) {
+          input.focus();
+          return;
+        }
+        input.value = "";
+        renderDetails();
+        updateStats();
+      });
+      container.querySelectorAll("[data-note-del]").forEach(button => button.addEventListener("click", () => {
+        removeNote(node.id, button.getAttribute("data-note-del"));
+        renderDetails();
+        updateStats();
+      }));
+      const statusSelect = document.getElementById("nodeStatus");
+      if (statusSelect) statusSelect.addEventListener("change", event => {
+        node.status = event.target.value;
+        saveProgress();
+        updateStats();
+        renderGraph(false);
+      });
+      const focusButton = document.getElementById("focusNodeBtn");
+      if (focusButton) focusButton.addEventListener("click", () => {
+        state.focus = node.id;
+        setView("focus");
+      });
+      bindNodeChips();
+    }
+
+    function updateStats() {
+      const total = MAP_DATA.nodes.length;
+      const mastered = MAP_DATA.nodes.filter(node => node.status === "mastered").length;
+      const learning = MAP_DATA.nodes.filter(node => node.status === "learning").length;
+      const confused = MAP_DATA.nodes.filter(node => node.status === "confused").length;
+      const cards = MAP_DATA.nodes.filter(node => node.content).length;
+      const percent = total ? Math.round(mastered / total * 100) : 0;
+      document.getElementById("progressNumber").textContent = percent + "%";
+      document.getElementById("progressFill").style.width = percent + "%";
+      document.getElementById("stats").innerHTML = `
+        <span class="stat">${total} 个学习节点</span><span class="stat">${MAP_DATA.edges.length} 条知识关系</span>
+        <span class="stat">学习卡 ${cards}</span><span class="stat">我的笔记 ${noteCount()}</span><span class="stat">已掌握 ${mastered}</span><span class="stat">学习中 ${learning}</span>
+        <span class="stat">待攻克 ${confused}</span><span class="stat">${esc(MAP_DATA.learner?.time_budget || "时间未设置")}</span>`;
+    }
+
+    function renderStaticContent() {
+      document.title = MAP_DATA.title + " · 交互式知识地图";
+      document.getElementById("mapTitle").textContent = MAP_DATA.title;
+      document.getElementById("mapSubtitle").textContent = MAP_DATA.subtitle || "领域全景、知识关系、学习路径与实践验证";
+      document.getElementById("mapGoal").textContent = "学习目标：" + (MAP_DATA.learner?.goal || "建立整体认知");
+
+      document.getElementById("stagePlans").innerHTML = MAP_DATA.stages.map(stage => `
+        <article class="stage-card">
+          <h3>${esc(stage.title)}</h3>
+          <p><strong>学习目标：</strong>${esc(stage.goal || "未填写")}</p>
+          <p><strong>对应节点：</strong></p><div class="chips">${stage.node_ids.map(nodeChip).join("")}</div>
+          <p><strong>学习活动：</strong>${esc((stage.activities || []).join("；") || "按节点学习并复述")}</p>
+          <p><strong>练习／项目：</strong>${esc(stage.practice || "完成对应节点练习")}</p>
+          <p><strong>完成标准：</strong>${esc(stage.completion || "达到各节点掌握标准")}</p>
+          <p><strong>排序依据：</strong>${esc(stage.rationale || "依据节点前置关系安排")}</p>
+        </article>`).join("") || "<div class='empty'>尚未配置学习阶段。</div>";
+
+      const confusions = (MAP_DATA.confusions || []).map(item => `<div class="note"><strong>易混：${esc(item.title)}</strong><span>${esc(item.difference)}</span></div>`).join("");
+      const misconceptions = (MAP_DATA.misconceptions || []).map(item => `<div class="note"><strong>误区：${esc(item.title)}</strong><span>${esc(item.detail)}</span></div>`).join("");
+      document.getElementById("supportNotes").innerHTML = confusions + misconceptions || "<div class='empty'>暂无易混概念或误区说明。</div>";
+      document.getElementById("selfCheck").innerHTML = (MAP_DATA.self_check || []).map((item, index) => `
+        <details class="check"><summary>${index + 1}. ${esc(item.question)}</summary><p>${esc(item.answer)}</p></details>`).join("") || "<div class='empty'>暂无自测题。</div>";
+
+      const scope = MAP_DATA.scope || {};
+      document.getElementById("scopeInfo").innerHTML = `
+        <div><strong>覆盖范围：</strong>${esc((scope.included || []).join("、") || "见地图节点")}</div>
+        <div><strong>暂不纳入：</strong>${esc((scope.excluded || []).join("、") || "未特别说明")}</div>
+        <div><strong>成果验证：</strong>${esc(scope.outcome || MAP_DATA.learner?.goal || "达到节点掌握标准")}</div>`;
+      bindNodeChips();
+    }
+
+    function syncTabs() {
+      document.getElementById("overviewTab").classList.toggle("active", state.view === "overview");
+      document.getElementById("pathTab").classList.toggle("active", state.view === "path");
+      document.getElementById("focusTab").classList.toggle("active", state.view === "focus");
+      const anchor = state.focus && nodeById.has(state.focus) ? nodeById.get(state.focus) : null;
+      document.getElementById("focusBar").hidden = state.view !== "focus";
+      document.getElementById("focusLabel").textContent = anchor ? "局部视图：" + anchor.label : "局部视图";
+      document.getElementById("focusCount").textContent = anchor
+        ? `以 ${anchor.id} 为中心 · ${state.focusDepth} 层邻域 · ${neighborhood(anchor.id, state.focusDepth).size} 个节点`
+        : "先在节点详情里点“聚焦此节点”";
+      document.getElementById("focusDepth").value = String(state.focusDepth);
+    }
+
+    function setView(view) {
+      if (view === "focus" && (!state.focus || !nodeById.has(state.focus))) state.focus = focusNodeId();
+      state.view = view;
+      syncTabs();
+      renderGraph(true);
+    }
+
+    function clientPoint(event) {
+      const point = svg.createSVGPoint();
+      point.x = event.clientX;
+      point.y = event.clientY;
+      const matrix = svg.getScreenCTM();
+      return matrix ? point.matrixTransform(matrix.inverse()) : {x: event.clientX, y: event.clientY};
+    }
+
+    function zoomAt(factor, point) {
+      const oldK = state.transform.k;
+      const newK = Math.max(.25, Math.min(2.8, oldK * factor));
+      const center = point || {x: (svg.clientWidth || 900) / 2, y: (svg.clientHeight || 600) / 2};
+      const worldX = (center.x - state.transform.x) / oldK;
+      const worldY = (center.y - state.transform.y) / oldK;
+      state.transform.x = center.x - worldX * newK;
+      state.transform.y = center.y - worldY * newK;
+      state.transform.k = newK;
+      applyTransform();
+    }
+
+    let drag = null;
+    svg.addEventListener("pointerdown", event => {
+      if (event.target.closest(".node")) return;
+      const point = clientPoint(event);
+      drag = {point, x: state.transform.x, y: state.transform.y};
+      svg.setPointerCapture(event.pointerId);
+      svg.style.cursor = "grabbing";
+    });
+    svg.addEventListener("pointermove", event => {
+      if (!drag) return;
+      const point = clientPoint(event);
+      state.transform.x = drag.x + point.x - drag.point.x;
+      state.transform.y = drag.y + point.y - drag.point.y;
+      applyTransform();
+    });
+    function stopDrag(event) {
+      if (!drag) return;
+      drag = null;
+      svg.style.cursor = "default";
+      if (event.pointerId !== undefined && svg.hasPointerCapture(event.pointerId)) svg.releasePointerCapture(event.pointerId);
+    }
+    svg.addEventListener("pointerup", stopDrag);
+    svg.addEventListener("pointercancel", stopDrag);
+    svg.addEventListener("wheel", event => {
+      event.preventDefault();
+      zoomAt(event.deltaY < 0 ? 1.12 : .89, clientPoint(event));
+    }, {passive: false});
+
+    document.getElementById("overviewTab").addEventListener("click", () => setView("overview"));
+    document.getElementById("pathTab").addEventListener("click", () => setView("path"));
+    document.getElementById("focusTab").addEventListener("click", () => setView("focus"));
+    document.getElementById("focusDepth").addEventListener("change", event => {
+      state.focusDepth = Number(event.target.value) || 2;
+      syncTabs();
+      renderGraph(true);
+    });
+    document.getElementById("focusExitBtn").addEventListener("click", () => setView("overview"));
+    document.getElementById("searchInput").addEventListener("input", event => { state.search = event.target.value.trim().toLowerCase(); renderGraph(false); });
+    document.getElementById("importanceFilter").addEventListener("change", event => { state.importance = event.target.value; renderGraph(false); });
+    document.getElementById("statusFilter").addEventListener("change", event => { state.status = event.target.value; renderGraph(false); });
+    document.getElementById("typeFilter").addEventListener("change", event => { state.type = event.target.value; renderGraph(false); });
+    document.getElementById("advancedToggle").addEventListener("change", event => { state.showAdvanced = event.target.checked; renderGraph(true); });
+    document.getElementById("expandBtn").addEventListener("click", () => {
+      state.collapsed.clear();
+      state.showAdvanced = true;
+      document.getElementById("advancedToggle").checked = true;
+      renderGraph(true);
+    });
+    document.getElementById("collapseBtn").addEventListener("click", () => {
+      state.collapsed.clear();
+      MAP_DATA.nodes.filter(node => node.level === 2 && containsChildren.has(node.id)).forEach(node => state.collapsed.add(node.id));
+      state.showAdvanced = false;
+      document.getElementById("advancedToggle").checked = false;
+      setView("overview");
+    });
+    document.getElementById("zoomInBtn").addEventListener("click", () => zoomAt(1.2));
+    document.getElementById("zoomOutBtn").addEventListener("click", () => zoomAt(.83));
+    document.getElementById("fitBtn").addEventListener("click", fitGraph);
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const payload = Object.assign({}, MAP_DATA, {user_notes: state.notes});
+      const blob = new Blob([JSON.stringify(payload, null, 2)], {type: "application/json;charset=utf-8"});
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = MAP_DATA.title.replace(/[\\/:*?"<>|]/g, "-") + "-学习进度.json";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    function normalizeImportedNotes(payload) {
+      const out = {};
+      const push = (id, text) => {
+        const key = String(id || "").trim().toUpperCase();
+        const value = String(text == null ? "" : text).trim();
+        if (!key || !value) return;
+        (out[key] = out[key] || []).push(value);
+      };
+      const visit = (item, fallbackId) => {
+        if (typeof item === "string") { push(fallbackId, item); return; }
+        if (!item || typeof item !== "object") return;
+        const ownId = item.node_id || item.nodeId || item.node || (typeof item.id === "string" && /^[A-Za-z]{1,2}\d{1,3}$/.test(item.id) ? item.id : "");
+        push(ownId || fallbackId, item.text ?? item.body ?? item.content ?? item.note ?? item.value);
+      };
+      const source = payload && typeof payload === "object" && (payload.user_notes || payload.notes || payload);
+      if (Array.isArray(source)) source.forEach(item => visit(item));
+      else if (source && typeof source === "object") Object.entries(source).forEach(([id, value]) => {
+        if (Array.isArray(value)) value.forEach(item => visit(item, id));
+        else visit(value, id);
+      });
+      return out;
+    }
+
+    function parseNoteText(text, fallbackId) {
+      const out = {};
+      let currentId = null;
+      let buffer = [];
+      const push = (id, body) => {
+        const key = String(id || "").trim().toUpperCase();
+        const value = String(body || "").trim();
+        if (!key || !value) return;
+        (out[key] = out[key] || []).push(value);
+      };
+      const flush = () => { if (buffer.length) push(currentId || fallbackId, buffer.join("\n")); buffer = []; };
+      String(text || "").split(/\r?\n/).forEach(line => {
+        if (/^\s*#{1,6}\s/.test(line)) { flush(); return; }
+        const match = line.match(/^\s*\[?([A-Za-z]{1,2}\d{1,3})\]?\s*[:：\-—]?\s*(.*)$/);
+        if (match) {
+          flush();
+          currentId = match[1];
+          if (match[2].trim()) buffer.push(match[2]);
+          return;
+        }
+        if (!line.trim()) { flush(); return; }
+        buffer.push(line);
+      });
+      flush();
+      return out;
+    }
+
+    document.getElementById("importNotesBtn").addEventListener("click", () => document.getElementById("notesFile").click());
+    document.getElementById("notesFile").addEventListener("change", event => {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const raw = String(reader.result || "");
+        let groups = null;
+        try { groups = normalizeImportedNotes(JSON.parse(raw)); } catch (_) { groups = null; }
+        if (!groups || !Object.keys(groups).length) groups = parseNoteText(raw, state.selected);
+        let added = 0;
+        let duplicated = 0;
+        let unknown = 0;
+        Object.entries(groups || {}).forEach(([id, texts]) => {
+          if (!nodeById.has(id)) { unknown += texts.length; return; }
+          texts.forEach(value => { if (addNote(id, value)) added += 1; else duplicated += 1; });
+        });
+        event.target.value = "";
+        if (state.selected) renderDetails();
+        updateStats();
+        const extra = [];
+        if (duplicated) extra.push(`重复跳过 ${duplicated} 条`);
+        if (unknown) extra.push(`节点编号不存在 ${unknown} 条`);
+        if (!added && !duplicated && !unknown) extra.push("没有识别到「节点编号 + 笔记内容」，请检查文件格式");
+        alert(`导入完成：新增 ${added} 条${extra.length ? "；" + extra.join("；") : ""}。`);
+      };
+      reader.readAsText(file, "utf-8");
+    });
+    window.addEventListener("resize", () => { syncSvgSize(); applyTransform(); });
+
+    loadProgress();
+    if (MAP_FOCUS && nodeById.has(MAP_FOCUS)) {
+      state.focus = MAP_FOCUS;
+      state.view = "focus";
+    }
+    renderStaticContent();
+    updateStats();
+    renderDetails();
+    syncTabs();
+    syncSvgSize();
+    renderGraph(true);
+  </script>
+</body>
+</html>

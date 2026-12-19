@@ -64,7 +64,7 @@
     .tool-btn { padding: 8px 11px; border: 1px solid var(--line); border-radius: 9px; color: #475569; background: white; }
     .tool-btn:hover { color: var(--primary); border-color: #a5b4fc; background: #eef2ff; }
     .check-label { display: inline-flex; gap: 6px; align-items: center; color: #475569; font-size: 13px; white-space: nowrap; }
-    .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: stretch; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 16px; align-items: stretch; }
     .graph-panel { min-width: 0; overflow: hidden; }
     .graph-topline { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 12px 15px; border-bottom: 1px solid var(--line); }
     .legend { display: flex; flex-wrap: wrap; gap: 8px 13px; color: var(--muted); font-size: 11px; }
@@ -113,6 +113,26 @@
     .chip { padding: 5px 8px; border: 1px solid #dbe3ef; border-radius: 8px; color: #4f46e5; background: white; font-size: 11px; text-align: left; }
     .chip:hover { background: #eef2ff; }
     .relation-list { margin: 0; padding-left: 18px; color: #475569; font-size: 12px; line-height: 1.8; }
+    .detail-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 14px 0; padding: 4px; border-radius: 10px; background: #f1f5f9; }
+    .detail-tab { min-width: 0; padding: 7px 2px; border: 0; border-radius: 7px; color: var(--muted); background: transparent; font-size: 11px; white-space: nowrap; }
+    .detail-tab.active { color: #3730a3; background: white; box-shadow: 0 2px 7px rgba(30,41,59,.1); font-weight: 650; }
+    .detail-panel[hidden] { display: none; }
+    .source-banner { padding: 11px 12px; margin-bottom: 12px; border: 1px solid #c7d2fe; border-radius: 10px; background: #eef2ff; }
+    .source-banner.ai-generated { border-color: #fde68a; background: #fffbeb; }
+    .source-banner strong { display: block; margin-bottom: 4px; color: #3730a3; font-size: 12px; }
+    .source-banner.ai-generated strong { color: #92400e; }
+    .source-banner span { color: #64748b; font-size: 12px; line-height: 1.65; }
+    .learning-list { margin: 5px 0 0; padding-left: 19px; color: #334155; font-size: 13px; line-height: 1.75; }
+    .learning-list li + li { margin-top: 5px; }
+    .formula-box { padding: 9px 10px; margin-top: 7px; overflow-wrap: anywhere; border: 1px solid #e2e8f0; border-radius: 8px; color: #1e293b; background: white; font-family: "Cambria Math", "STIX Two Math", serif; font-size: 14px; line-height: 1.65; white-space: pre-wrap; }
+    .formula-meta { margin-top: 4px; color: #64748b; font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; font-size: 12px; }
+    .ai-supplement { padding: 11px 12px; margin-top: 12px; border: 1px dashed #d97706; border-radius: 10px; background: #fffbeb; }
+    .ai-supplement strong { display: block; color: #92400e; font-size: 12px; }
+    .practice-card, .resource-card { padding: 12px; margin-top: 9px; border: 1px solid var(--line); border-radius: 10px; background: #fbfdff; }
+    .practice-card strong, .resource-card strong { display: block; color: #334155; font-size: 13px; line-height: 1.6; }
+    .practice-card p, .resource-card p { margin: 6px 0 0; font-size: 12px; }
+    .resource-card a { display: inline-block; margin-top: 7px; color: var(--primary); font-size: 12px; overflow-wrap: anywhere; }
+    .section-note { margin: 12px 0; color: var(--muted); font-size: 11px; line-height: 1.65; }
     .empty { padding: 22px 8px; color: var(--muted); font-size: 13px; line-height: 1.8; text-align: center; }
     .lower-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; margin-top: 16px; }
     .content-panel { padding: 20px; }
@@ -129,6 +149,21 @@
     .note span { color: #64748b; font-size: 12px; line-height: 1.65; }
     .scope { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 16px; padding: 13px 16px; color: #64748b; font-size: 12px; line-height: 1.7; }
     .scope div { flex: 1; min-width: 230px; }
+    .note-editor { margin: 4px 0 14px; padding: 12px; border: 1px solid var(--line); border-radius: 11px; background: #fbfdff; }
+    .note-editor textarea { width: 100%; min-height: 92px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; color: #334155; background: white; font: inherit; font-size: 12.5px; line-height: 1.65; resize: vertical; }
+    .note-editor textarea:focus { outline: 2px solid #c7d2fe; border-color: #a5b4fc; }
+    .note-editor-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+    .note-editor-hint { color: var(--muted); font-size: 11px; line-height: 1.55; }
+    .note-primary { padding: 8px 14px; border: 0; border-radius: 9px; color: white; background: var(--primary); font-size: 12px; font-weight: 650; }
+    .note-primary:hover { background: #4338ca; }
+    .note-item { padding: 11px 12px; margin-top: 9px; border-left: 3px solid #10b981; border-radius: 0 8px 8px 0; background: #f6fefb; }
+    .note-item-body { color: #334155; font-size: 12.5px; line-height: 1.7; overflow-wrap: anywhere; }
+    .note-item-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 7px; color: #94a3b8; font-size: 10.5px; }
+    .note-del { border: 0; color: #b91c1c; background: transparent; font-size: 10.5px; cursor: pointer; }
+    .note-del:hover { text-decoration: underline; }
+    .note-tip { padding: 10px 12px; margin-top: 12px; border-radius: 9px; color: #475569; background: #f8fafc; font-size: 11.5px; line-height: 1.7; }
+    .note-sources { margin-top: 14px; }
+    .note-sources summary { color: #475569; font-size: 12px; cursor: pointer; }
     @media (max-width: 1050px) {
       .workspace { grid-template-columns: 1fr; }
       .sidebar { min-height: 0; max-height: none; }
@@ -205,6 +240,8 @@
       <button class="tool-btn" id="zoomInBtn" aria-label="放大">＋</button>
       <button class="tool-btn" id="fitBtn">适应画布</button>
       <button class="tool-btn" id="exportBtn">导出进度 JSON</button>
+      <button class="tool-btn" id="importNotesBtn" title="从 JSON 或纯文本文件导入笔记">导入笔记</button>
+      <input type="file" id="notesFile" accept=".json,.txt,.md,application/json,text/plain" hidden>
     </section>
 
     <section class="focus-bar" id="focusBar" aria-label="局部视图设置" hidden>
@@ -287,6 +324,7 @@
 
     const state = {
       view: "overview",
+      detailTab: "overview",
       selected: null,
       collapsed: new Set(),
       showAdvanced: false,
@@ -296,13 +334,15 @@
       type: "all",
       focus: null,
       focusDepth: 2,
+      notes: {},
       transform: {x: 30, y: 30, k: 1},
       bounds: {width: 1000, height: 600}
     };
 
     const svg = document.getElementById("graph");
     const viewport = document.getElementById("viewport");
-    const storageKey = "knowledge-map-progress:" + MAP_DATA.title;
+    const storageKey = "knowledge-map-state:v2";
+    const legacyStorageKey = "knowledge-map-progress:" + MAP_DATA.title;
 
     function esc(value) {
       return String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
@@ -318,9 +358,14 @@
     function loadProgress() {
       try {
         const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
-        if (!saved || !saved.statuses) return;
-        Object.entries(saved.statuses).forEach(([id, status]) => {
+        const fallback = saved ? null : JSON.parse(localStorage.getItem(legacyStorageKey) || "null");
+        const payload = saved || fallback;
+        if (!payload) return;
+        if (payload.statuses) Object.entries(payload.statuses).forEach(([id, status]) => {
           if (nodeById.has(id) && STATUS_LABELS[status]) nodeById.get(id).status = status;
+        });
+        if (payload.notes) Object.entries(payload.notes).forEach(([id, list]) => {
+          if (nodeById.has(id) && Array.isArray(list)) state.notes[id] = list.filter(note => note && note.text);
         });
       } catch (_) {}
     }
@@ -328,7 +373,42 @@
     function saveProgress() {
       const statuses = {};
       MAP_DATA.nodes.forEach(node => statuses[node.id] = node.status || "not_started");
-      try { localStorage.setItem(storageKey, JSON.stringify({statuses})); } catch (_) {}
+      try {
+        localStorage.setItem(storageKey, JSON.stringify({mapTitle: MAP_DATA.title, statuses, notes: state.notes}));
+      } catch (_) {}
+    }
+
+    function notesFor(nodeId) {
+      return state.notes[nodeId] || [];
+    }
+
+    function noteCount() {
+      return Object.values(state.notes).reduce((sum, list) => sum + list.length, 0);
+    }
+
+    function addNote(nodeId, text) {
+      const value = String(text || "").trim();
+      if (!value) return false;
+      const list = notesFor(nodeId);
+      if (list.some(note => note.text === value)) return false;
+      if (!state.notes[nodeId]) state.notes[nodeId] = [];
+      state.notes[nodeId].push({id: "n" + Date.now() + Math.random().toString(36).slice(2, 6), text: value, created_at: new Date().toISOString()});
+      saveProgress();
+      return true;
+    }
+
+    function removeNote(nodeId, noteId) {
+      if (!state.notes[nodeId]) return;
+      state.notes[nodeId] = state.notes[nodeId].filter(note => note.id !== noteId);
+      if (!state.notes[nodeId].length) delete state.notes[nodeId];
+      saveProgress();
+    }
+
+    function formatDate(value) {
+      const date = value ? new Date(value) : new Date();
+      if (Number.isNaN(date.getTime())) return "";
+      const pad = number => String(number).padStart(2, "0");
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
     }
 
     function descendants(id) {
@@ -660,6 +740,121 @@
       }));
     }
 
+    function formatText(value) {
+      return esc(value).replace(/\n/g, "<br>");
+    }
+
+    function textBlock(label, value) {
+      return value ? `<div class="detail-block"><span class="detail-label">${esc(label)}</span><div class="detail-text">${formatText(value)}</div></div>` : "";
+    }
+
+    function listBlock(label, items) {
+      const values = (items || []).filter(Boolean);
+      return values.length ? `<div class="detail-block"><span class="detail-label">${esc(label)}</span><ul class="learning-list">${values.map(item => `<li>${formatText(item)}</li>`).join("")}</ul></div>` : "";
+    }
+
+    function safeUrl(value) {
+      if (!value) return "";
+      try {
+        const url = new URL(String(value));
+        return ["http:", "https:"].includes(url.protocol) ? url.href : "";
+      } catch (_) {
+        return "";
+      }
+    }
+
+    function sourceBanner(content) {
+      const sourceBased = content.source_mode === "source_based";
+      const title = sourceBased ? "依据上传资料" : "AI 生成 · 未使用上传资料";
+      const fallback = sourceBased
+        ? "主要内容严格依据所列资料；AI 补充会单独标注。"
+        : "由 AI 按节点目标生成；关键事实、公式与结论应结合可靠资料核验。";
+      return `<div class="source-banner ${sourceBased ? "" : "ai-generated"}"><strong>${title}</strong><span>${formatText(content.basis || fallback)}</span></div>`;
+    }
+
+    function renderLearning(node) {
+      const content = node.content;
+      if (!content) {
+        return `<div class="empty">这个节点还没有学习卡。<br>让助手“生成当前节点的学习内容”即可补齐；未上传资料时由 AI 生成，上传资料后严格以资料为准。</div>`;
+      }
+      const formulas = (content.formulas || []).map(formula => `
+        <div class="formula-box">${formatText(formula.expression)}
+          ${formula.meaning ? `<div class="formula-meta">变量与含义：${formatText(formula.meaning)}</div>` : ""}
+          ${formula.conditions ? `<div class="formula-meta">适用条件：${formatText(formula.conditions)}</div>` : ""}
+        </div>`).join("");
+      const supplements = (content.ai_supplement || []).filter(Boolean);
+      return `
+        ${sourceBanner(content)}
+        ${textBlock("它是什么", content.plain_explanation)}
+        ${textBlock("为什么需要它", content.why_it_matters)}
+        ${textBlock("直观理解", content.analogy)}
+        ${listBlock("正式内容 · 关键点", content.key_points)}
+        ${formulas ? `<div class="detail-block"><span class="detail-label">正式内容 · 公式</span>${formulas}</div>` : ""}
+        ${listBlock("易混与易错", content.common_mistakes)}
+        ${textBlock("项目／实际应用", content.project_connection)}
+        ${supplements.length ? `<div class="ai-supplement"><strong>AI 补充 · 不属于资料原文</strong><ul class="learning-list">${supplements.map(item => `<li>${formatText(item)}</li>`).join("")}</ul></div>` : ""}
+        ${renderSourcesFold(node)}`;
+    }
+
+    function renderPractice(node) {
+      const content = node.content || {};
+      const practices = (content.practice || []).slice();
+      if (!practices.length && node.practice) practices.push({task: node.practice, completion: node.mastery});
+      const tests = content.self_test || [];
+      const practiceHtml = practices.map((item, index) => `
+        <article class="practice-card"><strong>练习 ${index + 1}：${formatText(item.task)}</strong>
+          <p><b>完成标准：</b>${formatText(item.completion || "达到本节点掌握标准")}</p>
+        </article>`).join("");
+      const testHtml = tests.map((item, index) => `
+        <details class="check"><summary>自测 ${index + 1}：${esc(item.question)}</summary><p><strong>参考答案／判断依据</strong><br>${formatText(item.answer)}</p></details>`).join("");
+      return `
+        <p class="section-note">先独立完成，再展开答案。练习与自测可由 AI 设计；有上传资料时，题目和答案不得超出资料能够支持的结论。</p>
+        <h3>练习任务</h3>
+        ${practiceHtml || "<div class='empty'>尚未配置节点练习。</div>"}
+        <h3>自测题</h3>
+        ${testHtml || "<div class='empty'>尚未配置节点自测。</div>"}`;
+    }
+
+    function resourceCard(item, label) {
+      const url = safeUrl(item.url);
+      return `<article class="resource-card"><span class="detail-label">${esc(label)}</span><strong>${formatText(item.title)}</strong>
+        ${item.locator ? `<p><b>位置：</b>${formatText(item.locator)}</p>` : ""}
+        ${item.note ? `<p>${formatText(item.note)}</p>` : ""}
+        ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">打开资料 ↗</a>` : ""}
+      </article>`;
+    }
+
+    function renderSourcesFold(node) {
+      const content = node.content;
+      if (!content) return "";
+      const sources = (content.sources || []).map(item => resourceCard(item, "内容依据")).join("");
+      const resources = (content.resources || []).map(item => resourceCard(item, "进一步学习")).join("");
+      const count = (content.sources || []).length + (content.resources || []).length;
+      if (!count) return "";
+      return `<details class="check note-sources"><summary>延伸资料与内容依据（${count} 项）</summary><div>${sources}${resources}</div></details>`;
+    }
+
+    function renderNotes(node) {
+      const list = notesFor(node.id);
+      const items = list.slice().reverse().map(note => `
+        <article class="note-item">
+          <div class="note-item-body">${formatText(note.text)}</div>
+          <div class="note-item-meta"><span>${esc(formatDate(note.created_at))}</span><button class="note-del" data-note-del="${esc(note.id)}">删除</button></div>
+        </article>`).join("");
+      return `
+        <p class="section-note">这里只记录你自己的笔记：摘录、推导、疑问、待办都可以。笔记不会改动学习卡内容，也不会写进地图 JSON。</p>
+        <div class="note-editor">
+          <textarea id="noteInput" placeholder="在「${esc(node.label)}」下记一笔，例如：角谱传递函数里根号内为负时对应倏逝波，不能传播。"></textarea>
+          <div class="note-editor-row">
+            <span class="note-editor-hint">同一节点可记多条，换行会保留。</span>
+            <button class="note-primary" id="addNoteBtn">保存笔记</button>
+          </div>
+        </div>
+        <h3>已有笔记（${list.length}）</h3>
+        ${items || "<div class='empty'>这个节点还没有笔记。</div>"}
+        <div class="note-tip">笔记存在本机浏览器里，换电脑、换浏览器或清理缓存都不会自动同步；批量补录请用工具栏的“导入笔记”。</div>`;
+    }
+
     function renderDetails() {
       const container = document.getElementById("details");
       const node = nodeById.get(state.selected);
@@ -668,6 +863,7 @@
         container.innerHTML = `
           <h2>从地图开始</h2>
           <p>点击节点查看解释、前置知识、掌握标准与练习。双击节点可折叠或展开分支。</p>
+          <p>“学习内容”提供知识卡，“练习自测”隐藏答案，“我的笔记”记录你自己的摘录与疑问。</p>
           <p>详情里的“聚焦此节点（局部视图）”可切到局部视图，只看它周围几层邻域。</p>
           <div class="detail-block"><span class="detail-label">当前目标</span><div class="detail-text">${esc(MAP_DATA.learner?.goal || "建立领域整体认知")}</div></div>
           <div class="detail-block"><span class="detail-label">当前基础</span><div class="detail-text">${esc(MAP_DATA.learner?.level || "未标注")}</div></div>
@@ -682,6 +878,8 @@
       const stageId = node.stage_id || stageByNode.get(node.id);
       const stage = MAP_DATA.stages.find(item => item.id === stageId);
       const options = Object.entries(STATUS_LABELS).map(([value, label]) => `<option value="${value}" ${(node.status || "not_started") === value ? "selected" : ""}>${label}</option>`).join("");
+      const tabs = [["overview", "节点概览"], ["learning", "学习内容"], ["practice", "练习自测"], ["notes", "我的笔记"]];
+      const panelHidden = name => state.detailTab === name ? "" : "hidden";
       container.innerHTML = `
         <h2>${esc(node.label)}</h2>
         <div class="badges">
@@ -690,34 +888,67 @@
           <span class="badge">${esc(IMPORTANCE_LABELS[node.importance])}</span>
           <span class="badge">${esc(DIFFICULTY_LABELS[node.difficulty])}</span>
           ${node.order ? `<span class="badge">顺序 ${node.order}</span>` : ""}
+          ${node.content ? `<span class="badge">${node.content.source_mode === "source_based" ? "资料学习卡" : "AI 学习卡"}</span>` : ""}
         </div>
-        <div class="detail-block"><span class="detail-label">是什么</span><div class="detail-text">${esc(node.summary)}</div></div>
-        ${node.example ? `<div class="detail-block"><span class="detail-label">类比／例子／辨析</span><div class="detail-text">${esc(node.example)}</div></div>` : ""}
-        <div class="detail-block"><span class="detail-label">掌握标准</span><div class="detail-text">${esc(node.mastery)}</div></div>
-        ${node.practice ? `<div class="detail-block"><span class="detail-label">实践任务</span><div class="detail-text">${esc(node.practice)}</div></div>` : ""}
-        ${stage ? `<div class="detail-block"><span class="detail-label">所属阶段</span><div class="detail-text">${esc(stage.title)} · ${esc(stage.goal || "")}</div></div>` : ""}
-        <button class="tool-btn focus-node-btn" id="focusNodeBtn">聚焦此节点（局部视图）</button>
-        <h3>更新我的状态</h3>
-        <select class="status-select" id="nodeStatus">${options}</select>
-        <h3>前置知识</h3>
-        <div class="chips">${prerequisites || "<span class='detail-text'>无显式前置节点，可作为起点。</span>"}</div>
-        <h3>知识关系</h3>
-        <ul class="relation-list">${related.map(edge => {
-          const outgoing = edge.source === node.id;
-          const otherId = outgoing ? edge.target : edge.source;
-          const other = nodeById.get(otherId);
-          return `<li>${outgoing ? "本节点" : esc(other?.label)} —${esc(RELATION_LABELS[edge.relation])}→ ${outgoing ? esc(other?.label) : "本节点"}${edge.label ? `：${esc(edge.label)}` : ""}</li>`;
-        }).join("") || "<li>暂无显式关系</li>"}</ul>`;
-      document.getElementById("nodeStatus").addEventListener("change", event => {
+        <div class="detail-tabs" role="tablist" aria-label="节点详情栏目">
+          ${tabs.map(([value, label]) => `<button class="detail-tab ${state.detailTab === value ? "active" : ""}" data-detail-tab="${value}" role="tab" aria-selected="${state.detailTab === value}">${label}</button>`).join("")}
+        </div>
+        <section class="detail-panel" id="overviewPanel" ${panelHidden("overview")}>
+          <div class="detail-block"><span class="detail-label">是什么</span><div class="detail-text">${esc(node.summary)}</div></div>
+          ${node.example ? `<div class="detail-block"><span class="detail-label">类比／例子／辨析</span><div class="detail-text">${esc(node.example)}</div></div>` : ""}
+          <div class="detail-block"><span class="detail-label">掌握标准</span><div class="detail-text">${esc(node.mastery)}</div></div>
+          ${node.practice ? `<div class="detail-block"><span class="detail-label">实践任务</span><div class="detail-text">${esc(node.practice)}</div></div>` : ""}
+          ${stage ? `<div class="detail-block"><span class="detail-label">所属阶段</span><div class="detail-text">${esc(stage.title)} · ${esc(stage.goal || "")}</div></div>` : ""}
+          <button class="tool-btn focus-node-btn" id="focusNodeBtn">聚焦此节点（局部视图）</button>
+          <h3>更新我的状态</h3>
+          <select class="status-select" id="nodeStatus">${options}</select>
+          <h3>前置知识</h3>
+          <div class="chips">${prerequisites || "<span class='detail-text'>无显式前置节点，可作为起点。</span>"}</div>
+          <h3>知识关系</h3>
+          <ul class="relation-list">${related.map(edge => {
+            const outgoing = edge.source === node.id;
+            const otherId = outgoing ? edge.target : edge.source;
+            const other = nodeById.get(otherId);
+            return `<li>${outgoing ? "本节点" : esc(other?.label)} —${esc(RELATION_LABELS[edge.relation])}→ ${outgoing ? esc(other?.label) : "本节点"}${edge.label ? `：${esc(edge.label)}` : ""}</li>`;
+          }).join("") || "<li>暂无显式关系</li>"}</ul>
+        </section>
+        <section class="detail-panel" id="learningPanel" ${panelHidden("learning")}>${renderLearning(node)}</section>
+        <section class="detail-panel" id="practicePanel" ${panelHidden("practice")}>${renderPractice(node)}</section>
+        <section class="detail-panel" id="notesPanel" ${panelHidden("notes")}>${renderNotes(node)}</section>`;
+      container.querySelectorAll("[data-detail-tab]").forEach(button => button.addEventListener("click", () => {
+        state.detailTab = button.getAttribute("data-detail-tab") || "overview";
+        renderDetails();
+      }));
+      const addNoteBtn = document.getElementById("addNoteBtn");
+      if (addNoteBtn) addNoteBtn.addEventListener("click", () => {
+        const input = document.getElementById("noteInput");
+        if (!input) return;
+        if (!addNote(node.id, input.value)) {
+          input.focus();
+          return;
+        }
+        input.value = "";
+        renderDetails();
+        updateStats();
+      });
+      container.querySelectorAll("[data-note-del]").forEach(button => button.addEventListener("click", () => {
+        removeNote(node.id, button.getAttribute("data-note-del"));
+        renderDetails();
+        updateStats();
+      }));
+      const statusSelect = document.getElementById("nodeStatus");
+      if (statusSelect) statusSelect.addEventListener("change", event => {
         node.status = event.target.value;
         saveProgress();
         updateStats();
         renderGraph(false);
       });
-      document.getElementById("focusNodeBtn").addEventListener("click", () => {
+      const focusButton = document.getElementById("focusNodeBtn");
+      if (focusButton) focusButton.addEventListener("click", () => {
         state.focus = node.id;
         setView("focus");
       });
+      bindNodeChips();
     }
 
     function updateStats() {
@@ -725,12 +956,13 @@
       const mastered = MAP_DATA.nodes.filter(node => node.status === "mastered").length;
       const learning = MAP_DATA.nodes.filter(node => node.status === "learning").length;
       const confused = MAP_DATA.nodes.filter(node => node.status === "confused").length;
+      const cards = MAP_DATA.nodes.filter(node => node.content).length;
       const percent = total ? Math.round(mastered / total * 100) : 0;
       document.getElementById("progressNumber").textContent = percent + "%";
       document.getElementById("progressFill").style.width = percent + "%";
       document.getElementById("stats").innerHTML = `
         <span class="stat">${total} 个学习节点</span><span class="stat">${MAP_DATA.edges.length} 条知识关系</span>
-        <span class="stat">已掌握 ${mastered}</span><span class="stat">学习中 ${learning}</span>
+        <span class="stat">学习卡 ${cards}</span><span class="stat">我的笔记 ${noteCount()}</span><span class="stat">已掌握 ${mastered}</span><span class="stat">学习中 ${learning}</span>
         <span class="stat">待攻克 ${confused}</span><span class="stat">${esc(MAP_DATA.learner?.time_budget || "时间未设置")}</span>`;
     }
 
@@ -864,7 +1096,8 @@
     document.getElementById("zoomOutBtn").addEventListener("click", () => zoomAt(.83));
     document.getElementById("fitBtn").addEventListener("click", fitGraph);
     document.getElementById("exportBtn").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(MAP_DATA, null, 2)], {type: "application/json;charset=utf-8"});
+      const payload = Object.assign({}, MAP_DATA, {user_notes: state.notes});
+      const blob = new Blob([JSON.stringify(payload, null, 2)], {type: "application/json;charset=utf-8"});
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
@@ -873,6 +1106,85 @@
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    function normalizeImportedNotes(payload) {
+      const out = {};
+      const push = (id, text) => {
+        const key = String(id || "").trim().toUpperCase();
+        const value = String(text == null ? "" : text).trim();
+        if (!key || !value) return;
+        (out[key] = out[key] || []).push(value);
+      };
+      const visit = (item, fallbackId) => {
+        if (typeof item === "string") { push(fallbackId, item); return; }
+        if (!item || typeof item !== "object") return;
+        const ownId = item.node_id || item.nodeId || item.node || (typeof item.id === "string" && /^[A-Za-z]{1,2}\d{1,3}$/.test(item.id) ? item.id : "");
+        push(ownId || fallbackId, item.text ?? item.body ?? item.content ?? item.note ?? item.value);
+      };
+      const source = payload && typeof payload === "object" && (payload.user_notes || payload.notes || payload);
+      if (Array.isArray(source)) source.forEach(item => visit(item));
+      else if (source && typeof source === "object") Object.entries(source).forEach(([id, value]) => {
+        if (Array.isArray(value)) value.forEach(item => visit(item, id));
+        else visit(value, id);
+      });
+      return out;
+    }
+
+    function parseNoteText(text, fallbackId) {
+      const out = {};
+      let currentId = null;
+      let buffer = [];
+      const push = (id, body) => {
+        const key = String(id || "").trim().toUpperCase();
+        const value = String(body || "").trim();
+        if (!key || !value) return;
+        (out[key] = out[key] || []).push(value);
+      };
+      const flush = () => { if (buffer.length) push(currentId || fallbackId, buffer.join("\n")); buffer = []; };
+      String(text || "").split(/\r?\n/).forEach(line => {
+        if (/^\s*#{1,6}\s/.test(line)) { flush(); return; }
+        const match = line.match(/^\s*\[?([A-Za-z]{1,2}\d{1,3})\]?\s*[:：\-—]?\s*(.*)$/);
+        if (match) {
+          flush();
+          currentId = match[1];
+          if (match[2].trim()) buffer.push(match[2]);
+          return;
+        }
+        if (!line.trim()) { flush(); return; }
+        buffer.push(line);
+      });
+      flush();
+      return out;
+    }
+
+    document.getElementById("importNotesBtn").addEventListener("click", () => document.getElementById("notesFile").click());
+    document.getElementById("notesFile").addEventListener("change", event => {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const raw = String(reader.result || "");
+        let groups = null;
+        try { groups = normalizeImportedNotes(JSON.parse(raw)); } catch (_) { groups = null; }
+        if (!groups || !Object.keys(groups).length) groups = parseNoteText(raw, state.selected);
+        let added = 0;
+        let duplicated = 0;
+        let unknown = 0;
+        Object.entries(groups || {}).forEach(([id, texts]) => {
+          if (!nodeById.has(id)) { unknown += texts.length; return; }
+          texts.forEach(value => { if (addNote(id, value)) added += 1; else duplicated += 1; });
+        });
+        event.target.value = "";
+        if (state.selected) renderDetails();
+        updateStats();
+        const extra = [];
+        if (duplicated) extra.push(`重复跳过 ${duplicated} 条`);
+        if (unknown) extra.push(`节点编号不存在 ${unknown} 条`);
+        if (!added && !duplicated && !unknown) extra.push("没有识别到「节点编号 + 笔记内容」，请检查文件格式");
+        alert(`导入完成：新增 ${added} 条${extra.length ? "；" + extra.join("；") : ""}。`);
+      };
+      reader.readAsText(file, "utf-8");
     });
     window.addEventListener("resize", () => { syncSvgSize(); applyTransform(); });
 

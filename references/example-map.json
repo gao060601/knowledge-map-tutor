@@ -1,0 +1,195 @@
+{
+  "title": "Python 入门知识地图",
+  "subtitle": "从基本语法到独立完成小程序",
+  "learner": {
+    "goal": "能独立编写并调试一个命令行记账程序",
+    "level": "完全没接触",
+    "time_budget": "每周 5 小时，共 8 周（假设）",
+    "orientation": "应用导向",
+    "assumptions": ["时间与周期为建议值"]
+  },
+  "scope": {
+    "included": ["基础语法", "常用数据结构", "函数", "文件与异常", "小型项目"],
+    "excluded": ["Web 框架", "并发编程", "底层解释器原理"],
+    "outcome": "能拆解问题、编写小程序、定位常见错误并验证结果"
+  },
+  "nodes": [
+    {
+      "id": "N01",
+      "label": "程序与编程",
+      "level": 1,
+      "type": "concept",
+      "importance": "required",
+      "difficulty": "beginner",
+      "status": "mastered",
+      "order": 1,
+      "summary": "用明确步骤让计算机完成任务",
+      "mastery": "能用自己的话解释程序并举出生活类比",
+      "stage_id": "S1",
+      "example": "程序像菜谱，步骤必须明确且可执行"
+    },
+    {
+      "id": "N02",
+      "label": "变量与基本类型",
+      "level": 2,
+      "type": "concept",
+      "importance": "required",
+      "difficulty": "beginner",
+      "status": "learning",
+      "order": 2,
+      "summary": "给数据命名并区分数字、文本等类型",
+      "mastery": "能创建变量并解释三个常见类型的差别",
+      "stage_id": "S1",
+      "practice": "记录一笔账的金额、备注和日期"
+    },
+    {
+      "id": "N03",
+      "label": "条件与循环",
+      "level": 2,
+      "type": "method",
+      "importance": "required",
+      "difficulty": "beginner",
+      "status": "not_started",
+      "order": 3,
+      "summary": "让程序按条件选择并重复执行步骤",
+      "mastery": "能用条件与循环处理一组账目",
+      "stage_id": "S2"
+    },
+    {
+      "id": "N04",
+      "label": "列表与字典",
+      "level": 2,
+      "type": "concept",
+      "importance": "required",
+      "difficulty": "beginner",
+      "status": "not_started",
+      "order": 4,
+      "summary": "组织有序数据和带名称的数据",
+      "mastery": "能为账目选择合适结构并完成增删查改",
+      "stage_id": "S2"
+    },
+    {
+      "id": "N05",
+      "label": "函数",
+      "level": 2,
+      "type": "method",
+      "importance": "required",
+      "difficulty": "intermediate",
+      "status": "not_started",
+      "order": 5,
+      "summary": "把可复用步骤封装成有输入输出的单元",
+      "mastery": "能把重复代码改写为函数并测试输入输出",
+      "stage_id": "S2"
+    },
+    {
+      "id": "N06",
+      "label": "命令行记账项目",
+      "level": 3,
+      "type": "practice",
+      "importance": "required",
+      "difficulty": "intermediate",
+      "status": "not_started",
+      "order": 6,
+      "summary": "综合语法完成可运行的记账程序",
+      "mastery": "能完成记账、查询、统计并处理无效输入",
+      "stage_id": "S3",
+      "practice": "实现新增账目、列出账目和分类汇总"
+    },
+    {
+      "id": "N07",
+      "label": "文件与异常",
+      "level": 3,
+      "type": "method",
+      "importance": "recommended",
+      "difficulty": "intermediate",
+      "status": "not_started",
+      "order": 7,
+      "summary": "保存数据并处理运行中的可预期错误",
+      "mastery": "能保存账目并在文件缺失或输入错误时给出提示",
+      "stage_id": "S3"
+    },
+    {
+      "id": "N08",
+      "label": "模块与第三方库",
+      "level": 4,
+      "type": "tool",
+      "importance": "optional",
+      "difficulty": "advanced",
+      "status": "not_started",
+      "order": 8,
+      "summary": "复用外部代码拓展程序能力",
+      "mastery": "能安装并阅读一个库的基础示例",
+      "stage_id": "S4"
+    }
+  ],
+  "edges": [
+    {"source": "N01", "target": "N02", "relation": "contains"},
+    {"source": "N01", "target": "N03", "relation": "contains"},
+    {"source": "N01", "target": "N04", "relation": "contains"},
+    {"source": "N01", "target": "N05", "relation": "contains"},
+    {"source": "N02", "target": "N03", "relation": "prerequisite"},
+    {"source": "N02", "target": "N04", "relation": "prerequisite"},
+    {"source": "N03", "target": "N05", "relation": "prerequisite"},
+    {"source": "N04", "target": "N05", "relation": "prerequisite"},
+    {"source": "N03", "target": "N04", "relation": "parallel"},
+    {"source": "N02", "target": "N04", "relation": "contrast", "label": "单个值与结构化数据"},
+    {"source": "N05", "target": "N06", "relation": "application"},
+    {"source": "N05", "target": "N07", "relation": "prerequisite"},
+    {"source": "N07", "target": "N06", "relation": "application"},
+    {"source": "N06", "target": "N08", "relation": "advanced"}
+  ],
+  "stages": [
+    {
+      "id": "S1",
+      "title": "入门阶段",
+      "goal": "建立程序和数据的直觉",
+      "node_ids": ["N01", "N02"],
+      "activities": ["运行短示例", "逐行复述代码"],
+      "practice": "用变量记录三笔账",
+      "completion": "能解释变量和类型，并独立修改示例",
+      "rationale": "后续语法都需要先理解数据如何被表示"
+    },
+    {
+      "id": "S2",
+      "title": "核心阶段",
+      "goal": "掌握组织数据和复用逻辑的方法",
+      "node_ids": ["N03", "N04", "N05"],
+      "activities": ["完成小题", "比较不同数据结构", "重构重复代码"],
+      "practice": "编写支出分类统计函数",
+      "completion": "能独立组合条件、循环、字典和函数",
+      "rationale": "先会处理数据，再把处理逻辑封装成函数"
+    },
+    {
+      "id": "S3",
+      "title": "实践阶段",
+      "goal": "形成完整的小项目能力",
+      "node_ids": ["N06", "N07"],
+      "activities": ["拆分功能", "编写测试用例", "排查错误"],
+      "practice": "完成命令行记账程序",
+      "completion": "程序能记账、查询、统计并处理常见异常",
+      "rationale": "项目把分散知识连接成可验证成果"
+    },
+    {
+      "id": "S4",
+      "title": "进阶阶段",
+      "goal": "按目标拓展工具和库",
+      "node_ids": ["N08"],
+      "activities": ["阅读官方快速开始", "复现最小示例"],
+      "practice": "用一个标准库改进项目",
+      "completion": "能说明引入库解决了什么问题",
+      "rationale": "有项目经验后更容易理解抽象接口"
+    }
+  ],
+  "confusions": [
+    {"title": "列表与字典", "node_ids": ["N04"], "difference": "列表按位置组织有序数据，字典按键组织有名称的数据"}
+  ],
+  "misconceptions": [
+    {"title": "背完语法就会编程", "detail": "语法只是表达工具，还需要练习拆解问题和验证结果"}
+  ],
+  "self_check": [
+    {"question": "变量和值有什么区别？", "answer": "值是数据，变量是指向或命名数据的方式；能结合代码说明即可"},
+    {"question": "什么时候用字典而不是列表？", "answer": "需要通过有意义的键查找和组织字段时优先考虑字典"},
+    {"question": "怎样判断一个函数封装得是否合理？", "answer": "职责清晰、输入输出明确、可单独测试且减少重复"}
+  ],
+  "next_nodes": ["N02", "N03", "N04"]
+}

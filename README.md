@@ -6,6 +6,8 @@
 
 > A skill that turns an unfamiliar field or skill into a layered, interactive knowledge map with domain overview, knowledge relations, learning path, practice tasks and mastery tracking — plus per-node study cards with sources and a private notes layer.
 
+> 当前版本 **v1.1.0**：公式按数学排版显示（KaTeX），学习卡的 `formulas[].latex` 与笔记正文里的 `$…$`、`$$…$$` 都会渲染成公式。
+
 ## 为什么需要它
 
 自学新领域最容易掉进的坑，不是资料不够，而是：
@@ -30,6 +32,7 @@
 | 节点学习卡 | 每个必需节点一张卡：它是什么、为什么需要、直观类比、关键点、公式、易错、应用、练习与自测 |
 | 资料型学习卡 | 先读上传的资料再写卡，主字段严格依资料、并标出章节页码；AI 的补充单列 |
 | 我的笔记 | 挂在节点下的私有笔记，只存本机浏览器，可批量导入，并随进度一起导出备份 |
+| 公式排版 | 学习卡的公式与笔记正文里的 `$…$`、`$$…$$` 都按数学排版显示，不再平铺 `A_O`、`√(...)` 这类源码 |
 | 交互式 HTML 地图 | 缩放、拖动、折叠分支、搜索筛选、点击看详情、状态更新、进度导出 |
 | 局部视图 | 以任一节点为中心，只看 1～3 层邻域，切换层数即时重排 |
 | 增量更新 | 保留节点编号与掌握状态，只改相关分支，并列出增删改 |
@@ -45,9 +48,9 @@ knowledge-map-tutor/
 │   ├── map-schema.md                 # 地图 JSON 数据规范（节点/关系/阶段/自测/学习卡 content）
 │   └── example-map.json              # 可直接运行的完整示例（含一张 AI 生成的学习卡）
 ├── scripts/
-│   └── render_map.py                 # 校验 JSON 并渲染离线交互式 HTML
+│   └── render_map.py                 # 校验 JSON 并渲染单文件交互式 HTML
 └── assets/
-    └── knowledge-map-template.html   # 无外部依赖的四标签地图模板（原生 JS + SVG）
+    └── knowledge-map-template.html   # 四标签地图模板（原生 JS + SVG，公式由 KaTeX 渲染）
 ```
 
 ## 安装
@@ -78,7 +81,7 @@ git clone https://github.com/gao060601/knowledge-map-tutor.git
 # 只校验数据
 python scripts/render_map.py --data references/example-map.json --validate-only
 
-# 生成离线 HTML
+# 生成单文件 HTML
 python scripts/render_map.py --data references/example-map.json --output map.html
 
 # 生成后直接以某个节点为中心打开局部视图
@@ -87,7 +90,7 @@ python scripts/render_map.py --data my-map.json --output map.html --focus N13
 
 脚本会检查节点编号唯一性、关系端点是否存在、`contains`/`prerequisite` 是否成环、阶段与节点引用是否一致；对学习卡还会检查 `source_mode` 是否合法、资料型卡片是否真的列了资料位置、练习与自测是否至少各有一项，并在 `summary` 过长或掌握标准不可验证时给出提醒。
 
-渲染出的 HTML 是单文件、离线可用的：无 CDN、无框架、无构建。支持滚轮缩放、拖拽平移、双击折叠分支、按重要程度/类型/掌握状态筛选，以及导出带最新状态的 JSON。
+渲染出的 HTML 是单文件、无框架、无构建。公式排版用 KaTeX，脚本与样式走 jsDelivr（加载失败自动切 cdnjs）；断网时公式退回 `expression` 纯文本，不会露出 LaTeX 源码。支持滚轮缩放、拖拽平移、双击折叠分支、按重要程度/类型/掌握状态筛选，以及导出带最新状态的 JSON。
 
 ## 学习卡与资料来源
 
@@ -106,7 +109,7 @@ python scripts/render_map.py --data my-map.json --output map.html --focus N13
 
 学习卡是“别人写给你的”，我的笔记是“你自己写的”。两者严格分开：
 
-- 每条笔记挂在具体节点下，只存正文和时间，不做富文本，**不写进地图 JSON**，也不参与 `source_mode` 判断；
+- 每条笔记挂在具体节点下，只存正文和时间，不做富文本存储；正文里的 `$…$`、`$$…$$`、`\(…\)`、`\[…\]` 展示时排成公式，存下的仍是原始文本，**不写进地图 JSON**，也不参与 `source_mode` 判断；
 - 数据存在浏览器 `localStorage`，键固定为 `knowledge-map-state:v2`，与节点状态同处一份；键不随地图标题变化，改标题不会丢笔记；
 - 页面上可逐条新增、删除；工具栏“导入笔记”用于批量补录，支持两种文件：
   - **JSON**：`{"user_notes": {"N41": ["文本", {"text": "文本"}]}}`、`{"user_notes": [{"node_id": "N41", "text": "文本"}]}`，或上述结构的裸数组；

@@ -124,7 +124,11 @@
     .source-banner span { color: #64748b; font-size: 12px; line-height: 1.65; }
     .learning-list { margin: 5px 0 0; padding-left: 19px; color: #334155; font-size: 13px; line-height: 1.75; }
     .learning-list li + li { margin-top: 5px; }
-    .formula-box { padding: 9px 10px; margin-top: 7px; overflow-wrap: anywhere; border: 1px solid #e2e8f0; border-radius: 8px; color: #1e293b; background: white; font-family: "Cambria Math", "STIX Two Math", serif; font-size: 14px; line-height: 1.65; white-space: pre-wrap; }
+    .formula-box { padding: 10px 12px; margin-top: 7px; overflow-x: auto; overflow-wrap: anywhere; border: 1px solid #e2e8f0; border-radius: 8px; color: #1e293b; background: white; font-family: "Cambria Math", "STIX Two Math", serif; font-size: 14px; line-height: 1.65; white-space: pre-wrap; }
+    .formula-box.is-math { font-size: 15px; line-height: 1.9; }
+    .formula-box .katex-display { margin: 2px 0; }
+    .formula-box .katex-display > .katex { font-size: 1.2em; }
+    .formula-box .formula-plain { font-family: "Cambria Math", "STIX Two Math", serif; font-size: 15px; letter-spacing: .01em; }
     .formula-meta { margin-top: 4px; color: #64748b; font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; font-size: 12px; }
     .ai-supplement { padding: 11px 12px; margin-top: 12px; border: 1px dashed #d97706; border-radius: 10px; background: #fffbeb; }
     .ai-supplement strong { display: block; color: #92400e; font-size: 12px; }
@@ -158,6 +162,8 @@
     .note-primary:hover { background: #4338ca; }
     .note-item { padding: 11px 12px; margin-top: 9px; border-left: 3px solid #10b981; border-radius: 0 8px 8px 0; background: #f6fefb; }
     .note-item-body { color: #334155; font-size: 12.5px; line-height: 1.7; overflow-wrap: anywhere; }
+    .note-item-body .katex-display { margin: 5px 0; overflow-x: auto; overflow-y: hidden; }
+    .note-item-body .katex { font-size: 1.06em; }
     .note-item-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 7px; color: #94a3b8; font-size: 10.5px; }
     .note-del { border: 0; color: #b91c1c; background: transparent; font-size: 10.5px; cursor: pointer; }
     .note-del:hover { text-decoration: underline; }
@@ -182,6 +188,9 @@
       #graph { height: 760px; }
     }
   </style>
+  <!-- 数学排版：KaTeX。加载失败时公式区自动降级为纯文本 expression，不出现 LaTeX 源码 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous" onload="window.__katexReady&&window.__katexReady()" onerror="window.__katexFallback&&window.__katexFallback()"></script>
 </head>
 <body>
   <header class="header">
@@ -744,6 +753,58 @@
       return esc(value).replace(/\n/g, "<br>");
     }
 
+    function renderMath(value) {
+      const source = String(value || "");
+      if (!window.katex) return `<span class="formula-plain">${esc(source).replace(/\n/g, "<br>")}</span>`;
+      let html = "";
+      let cursor = 0;
+      const pattern = /\\\(([\s\S]+?)\\\)|\\\[([\s\S]+?)\\\]|\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g;
+      let match;
+      while ((match = pattern.exec(source))) {
+        html += esc(source.slice(cursor, match.index)).replace(/\n/g, "<br>");
+        const display = match[2] !== undefined || match[3] !== undefined;
+        const tex = match[1] !== undefined ? match[1]
+          : match[2] !== undefined ? match[2]
+            : match[3] !== undefined ? match[3]
+              : match[4];
+        try {
+          html += window.katex.renderToString(tex, { displayMode: display, throwOnError: false });
+        } catch (error) {
+          html += esc(match[0]);
+        }
+        cursor = match.index + match[0].length;
+      }
+      return html + esc(source.slice(cursor)).replace(/\n/g, "<br>");
+    }
+
+    function formulaBlock(formula) {
+      const tex = String(formula.latex || "").trim();
+      if (tex && window.katex) {
+        try {
+          return window.katex.renderToString(tex, { displayMode: true, throwOnError: false });
+        } catch (error) {
+          /* 落到纯文本 expression */
+        }
+      }
+      return renderMath(formula.expression);
+    }
+
+    window.__katexReady = function () {
+      try { renderDetails(); } catch (error) { /* 尚无选中节点时忽略 */ }
+    };
+
+    window.__katexFallback = function () {
+      if (window.katex) return;
+      const css = document.createElement("link");
+      css.rel = "stylesheet";
+      css.href = "https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css";
+      document.head.appendChild(css);
+      const script = document.createElement("script");
+      script.src = "https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js";
+      script.onload = function () { window.__katexReady && window.__katexReady(); };
+      document.head.appendChild(script);
+    };
+
     function textBlock(label, value) {
       return value ? `<div class="detail-block"><span class="detail-label">${esc(label)}</span><div class="detail-text">${formatText(value)}</div></div>` : "";
     }
@@ -778,7 +839,7 @@
         return `<div class="empty">这个节点还没有学习卡。<br>让助手“生成当前节点的学习内容”即可补齐；未上传资料时由 AI 生成，上传资料后严格以资料为准。</div>`;
       }
       const formulas = (content.formulas || []).map(formula => `
-        <div class="formula-box">${formatText(formula.expression)}
+        <div class="formula-box${(formula.latex || "").trim() ? " is-math" : ""}">${formulaBlock(formula)}
           ${formula.meaning ? `<div class="formula-meta">变量与含义：${formatText(formula.meaning)}</div>` : ""}
           ${formula.conditions ? `<div class="formula-meta">适用条件：${formatText(formula.conditions)}</div>` : ""}
         </div>`).join("");
@@ -838,15 +899,15 @@
       const list = notesFor(node.id);
       const items = list.slice().reverse().map(note => `
         <article class="note-item">
-          <div class="note-item-body">${formatText(note.text)}</div>
+          <div class="note-item-body">${renderMath(note.text)}</div>
           <div class="note-item-meta"><span>${esc(formatDate(note.created_at))}</span><button class="note-del" data-note-del="${esc(note.id)}">删除</button></div>
         </article>`).join("");
       return `
         <p class="section-note">这里只记录你自己的笔记：摘录、推导、疑问、待办都可以。笔记不会改动学习卡内容，也不会写进地图 JSON。</p>
         <div class="note-editor">
-          <textarea id="noteInput" placeholder="在「${esc(node.label)}」下记一笔，例如：角谱传递函数里根号内为负时对应倏逝波，不能传播。"></textarea>
+          <textarea id="noteInput" placeholder="在「${esc(node.label)}」下记一笔，例如：角谱传递函数里根号内为负时对应倏逝波，不能传播；公式写成 $$H=\\exp[jkz\\sqrt{1-\\lambda^{2}(f_X^{2}+f_Y^{2})}]$$ 会排版显示。"></textarea>
           <div class="note-editor-row">
-            <span class="note-editor-hint">同一节点可记多条，换行会保留。</span>
+            <span class="note-editor-hint">同一节点可记多条，换行会保留；公式写成 $…$ 或 $$…$$ 会排版显示。</span>
             <button class="note-primary" id="addNoteBtn">保存笔记</button>
           </div>
         </div>

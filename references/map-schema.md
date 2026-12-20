@@ -71,7 +71,7 @@
   "analogy": "帮助理解的类比或直观例子",
   "key_points": ["正式知识点一", "正式知识点二"],
   "formulas": [
-    {"expression": "公式或表达式", "meaning": "变量含义", "conditions": "适用条件"}
+    {"expression": "公式或表达式（纯文本，供无网络时降级显示）", "latex": "H(f_X,f_Y)=\\exp\\left[jkz\\sqrt{1-\\lambda^{2}(f_X^{2}+f_Y^{2})}\\right]", "meaning": "变量含义", "conditions": "适用条件"}
   ],
   "common_mistakes": ["易混点或常见错误"],
   "project_connection": "与用户项目或实际任务的联系",
@@ -107,7 +107,7 @@
 | `basis` | 可选，补充资料范围、缺口或冲突说明 |
 | 四个文本字段 | `plain_explanation`、`why_it_matters`、`analogy`、`project_connection` 均为非空字符串 |
 | `key_points`、`common_mistakes` | 至少各一项非空字符串 |
-| `formulas` | 可为空；每项至少需要 `expression`，可附 `meaning`、`conditions` |
+| `formulas` | 可为空；每项至少需要 `expression`，可附 `latex`、`meaning`、`conditions`。含分式、根号、上下标、`\exp`、`\cos` 时用 `latex` 写 KaTeX 源码（不带 `$`），网页优先渲染它；`expression` 保留可直接阅读的纯文本作为降级 |
 | `ai_supplement` | 可为空；有资料时用于隔离 AI 补充 |
 | `practice` | 至少一项，每项包含 `task` 和 `completion` |
 | `self_test` | 至少一项，每项包含 `question` 和 `answer` |
